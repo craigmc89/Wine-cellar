@@ -295,6 +295,20 @@
     <p class="shop-note">Check a wine before you buy — its details, scores, reviews and official bottle image are pulled in automatically, with nothing added unless you choose to.</p>
   </section>
 
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+    <input id="search" type="search" placeholder="Search by name, producer, region or grape…" aria-label="Search wines" autocomplete="off" />
+  </div>
+
+  <nav class="chips" aria-label="Filter wines" id="chips">
+    <button class="chip" type="button" data-filter="all" aria-pressed="true">All wines</button>
+    <button class="chip" type="button" data-filter="cellar" aria-pressed="false">In the cellar</button>
+    <button class="chip" type="button" data-filter="finished" aria-pressed="false">Finished</button>
+    <button class="chip" type="button" data-filter="wishlist" aria-pressed="false">Wishlist</button>
+  </nav>
+
+  <section class="grid" id="wine-grid" data-dynamic aria-live="polite"></section>
+
   <section class="feature" aria-labelledby="tonight-h">
     <h2 id="tonight-h">What should I open tonight?</h2>
     <p class="lede">Tell it what you're eating and it picks from the bottles actually in your cellar — favouring a good match, wines in their drinking window, and ones you've rated well.</p>
@@ -339,20 +353,6 @@
       <p class="status" id="watch-status" role="status"></p>
     </section>
   </div>
-
-  <div class="search">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-    <input id="search" type="search" placeholder="Search by name, producer, region or grape…" aria-label="Search wines" autocomplete="off" />
-  </div>
-
-  <nav class="chips" aria-label="Filter wines" id="chips">
-    <button class="chip" type="button" data-filter="all" aria-pressed="true">All wines</button>
-    <button class="chip" type="button" data-filter="cellar" aria-pressed="false">In the cellar</button>
-    <button class="chip" type="button" data-filter="finished" aria-pressed="false">Finished</button>
-    <button class="chip" type="button" data-filter="wishlist" aria-pressed="false">Wishlist</button>
-  </nav>
-
-  <section class="grid" id="wine-grid" data-dynamic aria-live="polite"></section>
 
   <section class="panel" aria-labelledby="backup-h">
     <h2 id="backup-h">Backup</h2>
