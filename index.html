@@ -56,7 +56,8 @@
   }
   .btn:active{transform:translateY(1px)}
   .btn.primary{background:linear-gradient(180deg,#b23352,var(--accent));border-color:#7e2239;color:var(--on-accent)}
-  .btn.gold{grid-column:1/-1;background:var(--surface);border:1.5px solid var(--gold);color:var(--gold-bright)}
+  .btn.gold{background:var(--surface);border:1.5px solid var(--gold);color:var(--gold-bright)}
+  @media(max-width:520px){.actions{grid-template-columns:1fr 1fr}.actions .btn{font-size:.94rem;padding:12px 8px;gap:7px}}
   .btn.small{min-height:40px;padding:8px 13px;font-size:.92rem;border-radius:11px}
   .btn.danger{color:var(--bad);border-color:#5a2c33}
   .btn[disabled]{opacity:.55;cursor:default}
@@ -291,6 +292,80 @@
   }
   .rating-pick button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#241a05}
 
+  /* Serving notes */
+  .serving-line{color:var(--gold-bright);font-size:.93rem;margin:8px 0 0}
+  .serving-line span{color:var(--dim)}
+  .rec-card .serving-line{margin-top:9px}
+
+  /* Search as you type (add-a-wine form) */
+  .suggest-wrap{position:relative}
+  .suggest{
+    position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;display:none;
+    background:var(--surface-2);border:1px solid #55323f;border-radius:14px;overflow:hidden;
+    box-shadow:0 16px 40px rgba(0,0,0,.5);max-height:340px;overflow-y:auto;
+  }
+  .suggest.show{display:block}
+  .suggest button{
+    display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);
+    padding:11px 14px;min-height:48px;color:var(--text);
+  }
+  .suggest button:last-child{border-bottom:0}
+  .suggest button[aria-selected="true"],.suggest button:hover{background:var(--surface-3)}
+  .suggest .s-name{font-family:var(--serif);font-size:1.05rem;font-weight:600;display:block}
+  .suggest .s-meta{color:var(--dim);font-size:.88rem;display:block;margin-top:1px}
+  .suggest .s-tag{color:var(--gold-bright);font-size:.8rem;font-weight:700}
+  .suggest .s-note{padding:11px 14px;color:var(--dim);font-size:.9rem}
+
+  /* Tasting history timeline */
+  .timeline{margin-top:6px}
+  .tl-month{font-family:var(--serif);font-size:1.08rem;color:var(--gold-bright);margin:20px 0 4px;font-weight:600}
+  .tl-month:first-child{margin-top:2px}
+  .tl-list{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
+  .tl-list:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--border);border-radius:2px}
+  .tl-item{position:relative;padding:10px 0}
+  .tl-item:before{
+    content:"";position:absolute;left:-21px;top:22px;width:10px;height:10px;border-radius:50%;
+    background:var(--gold);border:2px solid var(--surface);
+  }
+  .tl-card{display:flex;gap:13px;width:100%;text-align:left;background:var(--surface-2);
+    border:1px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;align-items:stretch}
+  .tl-card:hover{border-color:#55323f}
+  .tl-card .thumb{width:52px;min-height:72px}
+  .tl-card .body{flex:1;min-width:0}
+  .tl-card h3{font-family:var(--serif);font-size:1.14rem;margin:1px 0 3px;line-height:1.2;font-weight:600}
+  .tl-card .meta{color:var(--dim);font-size:.92rem}
+  .tl-card .tl-notes{color:var(--dim);margin:7px 0 0;font-size:.95rem;white-space:pre-wrap}
+  .tl-summary{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 6px}
+  .tl-summary .badge{font-size:.88rem;padding:5px 13px;color:var(--text)}
+  .tl-summary .badge b{color:var(--gold-bright)}
+
+  /* Restaurant wine list scanner */
+  .wl-photo{width:100%;max-height:220px;border-radius:12px;background:#f4eee3;overflow:hidden;
+    display:none;align-items:center;justify-content:center;margin-bottom:12px}
+  .wl-photo.show{display:flex}
+  .wl-photo img{width:100%;max-height:220px;object-fit:contain;display:block}
+  .wl-text{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:11px;
+    padding:11px 12px;font-size:.98rem;min-height:96px;resize:vertical;color:var(--text)}
+  .wl-picks{display:grid;gap:12px;margin-top:14px}
+  .wl-pick{background:var(--surface-2);border:1px solid #55323f;border-radius:16px;padding:14px}
+  .wl-pick h3{font-family:var(--serif);font-size:1.28rem;margin:6px 0 3px;line-height:1.2;font-weight:600}
+  .wl-pick .meta{color:var(--dim);font-size:.94rem}
+  .wl-pick ul{margin:9px 0 0;padding-left:18px;color:var(--dim)}
+  .wl-pick li{margin:4px 0}
+  .wl-prices{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:11px;font-size:.98rem}
+  .wl-prices b{color:var(--gold-bright);font-variant-numeric:tabular-nums}
+  .wl-prices .verdict{font-weight:700}
+  .wl-prices .verdict.fair{color:var(--good)}
+  .wl-prices .verdict.typical{color:var(--gold-bright)}
+  .wl-prices .verdict.steep{color:var(--bad)}
+  .wl-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;
+    padding:11px 0;border-bottom:1px solid var(--border)}
+  .wl-row:last-child{border-bottom:0}
+  .wl-row .who{min-width:0;flex:1 1 200px}
+  .wl-row .who b{display:block;font-family:var(--serif);font-size:1.04rem;font-weight:600}
+  .wl-row .who span{color:var(--dim);font-size:.9rem;display:block}
+  .wl-row .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
   .toast{
     position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translate(-50%,16px);background:#f0e6d6;color:#2a161c;font-weight:650;
@@ -323,7 +398,11 @@
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg>
       Scan in the shop
     </button>
-    <p class="shop-note">Check a wine before you buy — its details, scores, reviews and official bottle image are pulled in automatically, with nothing added unless you choose to.</p>
+    <button class="btn gold" id="btn-winelist" type="button">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      Scan a wine list
+    </button>
+    <p class="shop-note">Check a wine before you buy, or photograph a restaurant wine list for the best picks for your taste and what they're worth. Details, scores, reviews, serving notes and the official bottle image are pulled in automatically, with nothing added unless you choose to.</p>
   </section>
 
   <div class="search">
@@ -367,6 +446,12 @@
     <h2 id="recs-h">Bottles you may like</h2>
     <p class="lede">Recommendations worked out from what you've rated and drunk — your ratings, tasting notes, grapes, regions and styles. Bottles already in your cellar, finished or on your wishlist are left out, and the picks sharpen every time you rate another bottle. Each pick pulls in its bottle image and the best UK price found, linking straight to the shop selling it.</p>
     <div id="recs-body" data-dynamic aria-live="polite"></div>
+  </section>
+
+  <section class="feature" aria-labelledby="timeline-h">
+    <h2 id="timeline-h">Tasting history</h2>
+    <p class="lede">Everything you've drunk, when you drank it and what you scored it — newest first. Tap an entry to open the wine.</p>
+    <div id="timeline-body" data-dynamic aria-live="polite"></div>
   </section>
 
   <div class="feature-grid">
@@ -423,7 +508,7 @@
     </div>
     <section class="lookup-panel" aria-labelledby="form-lookup-h">
       <div class="lookup-head">
-        <h3 id="form-lookup-h">Details, scores, reviews &amp; image</h3>
+        <h3 id="form-lookup-h">Details, serving, scores, reviews &amp; image</h3>
         <button class="btn small" type="button" id="btn-form-lookup">Auto-fill from the web</button>
       </div>
       <p class="lookup-status" id="form-lookup-status" role="status"></p>
@@ -431,7 +516,7 @@
     </section>
     <form id="wine-form">
       <div class="fields">
-        <label class="f span2">Wine name *<input name="name" required placeholder="e.g. Reserva Estate Malbec" autocomplete="off" /></label>
+        <label class="f span2 suggest-wrap">Wine name *<input name="name" required placeholder="Start typing — e.g. Reserva Estate Malbec" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="name-suggest" aria-autocomplete="list" /><span class="suggest" id="name-suggest" role="listbox" aria-label="Wine suggestions"></span></label>
         <label class="f">Producer<input name="producer" placeholder="e.g. Errazuriz" autocomplete="off" /></label>
         <label class="f">Vintage<input name="vintage" inputmode="numeric" placeholder="e.g. 2024" autocomplete="off" /></label>
         <label class="f">Region<input name="region" placeholder="e.g. Aconcagua Valley" autocomplete="off" /></label>
@@ -486,7 +571,7 @@
     </form>
     <section class="lookup-panel" aria-labelledby="shop-lookup-h" style="margin-top:14px">
       <div class="lookup-head">
-        <h3 id="shop-lookup-h">Details, scores, reviews &amp; image</h3>
+        <h3 id="shop-lookup-h">Details, serving, scores, reviews &amp; image</h3>
         <button class="btn small" type="button" id="btn-shop-lookup">Look it up</button>
       </div>
       <p class="lookup-status" id="shop-lookup-status" role="status"></p>
@@ -530,6 +615,29 @@
         <button class="btn primary" type="submit">Save tasting</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Restaurant wine list scanner -->
+<div class="overlay" id="ov-winelist" role="dialog" aria-modal="true" aria-labelledby="winelist-title">
+  <div class="sheet wide">
+    <div class="sheet-head"><h2 id="winelist-title">Scan a restaurant wine list</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+    <p class="muted" style="margin:0 0 14px">Photograph the list and it reads the wines and prices on this device, scores each bottle against your taste, then checks UK shop prices for the best matches so you can see the mark-up before you order. Restaurants typically charge two to three times the shop price. Nothing is added unless you tap Add to wishlist.</p>
+    <div class="wl-photo" id="wl-photo" data-dynamic></div>
+    <div class="photo-btns">
+      <button class="btn small primary" type="button" id="btn-wl-camera">Take photo of the list</button>
+      <button class="btn small" type="button" id="btn-wl-library">Camera roll</button>
+      <button class="btn small" type="button" id="btn-wl-page" hidden>Add another page</button>
+    </div>
+    <p class="lookup-status" id="wl-status" role="status"></p>
+    <label class="f" style="margin-top:14px">What was read — correct anything misread, or type / paste a list here
+      <textarea class="wl-text" id="wl-text" placeholder="e.g.&#10;Catena Malbec, Mendoza 2022 … 42&#10;Cloudy Bay Sauvignon Blanc 2023 … 58"></textarea>
+    </label>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" type="button" id="btn-wl-analyse">Find my best picks</button>
+      <button class="btn" type="button" data-close>Close</button>
+    </div>
+    <div id="wl-results" data-dynamic aria-live="polite"></div>
   </div>
 </div>
 
@@ -748,7 +856,7 @@ function sanitizeFacts(facts){
   if (!Array.isArray(facts)) return [];
   return facts.filter(function(f){
     return f && typeof f.label === "string" && typeof f.value === "string";
-  }).slice(0, 12).map(function(f){
+  }).slice(0, 14).map(function(f){
     return { label: f.label.slice(0, 60), value: f.value.slice(0, 300),
       source: typeof f.source === "string" ? f.source.slice(0, 80) : null,
       sourceUrl: safeUrl(f.sourceUrl) };
@@ -937,11 +1045,14 @@ $("#confirm-yes").addEventListener("click", function(){
    photo library. A single capture input (the old behaviour) never offers
    the camera roll on iPhone. */
 var photoTarget = null; /* function(dataUrl) */
+var photoOpts = null;   /* {max, quality} — a wine list needs more pixels than a label */
 function handlePhotoFile(e){
   var file = e.target.files && e.target.files[0];
   e.target.value = "";
   if (!file || !photoTarget) return;
   var cb = photoTarget; photoTarget = null;
+  var opts = photoOpts || {}; photoOpts = null;
+  var maxDim = opts.max || 900, quality = opts.quality || 0.75;
   var done = false;
   function succeed(dataUrl){
     if (done) return;
@@ -955,10 +1066,10 @@ function handlePhotoFile(e){
     toast("That photo could not be read — try taking a new one, or pick a different photo.");
   }
   function fromSource(src, w, h){
-    try { succeed(shrinkImage(src, w, h)); }
+    try { succeed(shrinkImage(src, w, h, maxDim, quality)); }
     catch(err){
       /* Canvas trouble (very large photos can do this): retry smaller. */
-      try { succeed(shrinkImage(src, w, h, 560, 0.65)); }
+      try { succeed(shrinkImage(src, w, h, Math.max(560, Math.round(maxDim * 0.66)), 0.65)); }
       catch(err2){ originalFile(); }
     }
   }
@@ -1009,22 +1120,25 @@ function shrinkImage(src, w, h, max, quality){
   if (!safePhoto(out) || out.length < 200) throw new Error("encode failed");
   return out;
 }
-function pickPhoto(source, cb){
+function pickPhoto(source, cb, opts){
   photoTarget = cb;
+  photoOpts = opts || null;
   $(source === "library" ? "#file-library" : "#file-camera").click();
 }
 /* Chooser sheet used by the main Scan button and "Scan another bottle". */
-var chooserCb = null;
-function openPhotoChooser(title, cb){
+var chooserCb = null, chooserOpts = null;
+function openPhotoChooser(title, cb, opts){
   $("#photo-source-title").textContent = title;
-  chooserCb = cb;
+  chooserCb = cb; chooserOpts = opts || null;
   openOv("ov-photo-source");
 }
 $("#src-camera").addEventListener("click", function(){
-  closeOv("ov-photo-source"); if (chooserCb) pickPhoto("camera", chooserCb); chooserCb = null;
+  closeOv("ov-photo-source"); if (chooserCb) pickPhoto("camera", chooserCb, chooserOpts);
+  chooserCb = null; chooserOpts = null;
 });
 $("#src-library").addEventListener("click", function(){
-  closeOv("ov-photo-source"); if (chooserCb) pickPhoto("library", chooserCb); chooserCb = null;
+  closeOv("ov-photo-source"); if (chooserCb) pickPhoto("library", chooserCb, chooserOpts);
+  chooserCb = null; chooserOpts = null;
 });
 
 /* ---------- auto-pulled wine details, scores & reviews ----------
@@ -1589,6 +1703,76 @@ function extractDetails(results, identity){
     addFact("Country", fields.country, regionVotes[regionKeys[0]].result);
   }
 
+  /* Serving temperature and decanting, from the first relevant result
+     that actually publishes them. Serving guidance is a property of the
+     wine's style rather than one vintage, so a neighbouring vintage's
+     note still counts; figures are never estimated here — the general
+     guide in servingInfo() covers wines with nothing published. */
+  var tempFound = null, decantFound = null;
+  function toCelsius(v, unit){
+    var n = parseFloat(v);
+    if (/f/i.test(unit || "")) n = (n - 32) * 5 / 9;
+    return Math.round(n);
+  }
+  function decantText(lo, hi){
+    if (hi && hi !== lo) return "Decant " + lo + "–" + hi + " minutes before serving";
+    if (lo === 60) return "Decant about an hour before serving";
+    if (lo === 120) return "Decant about two hours before serving";
+    return "Decant about " + lo + " minutes before serving";
+  }
+  results.forEach(function(r){
+    if (tempFound && decantFound) return;
+    var text = r.title + ". " + r.snippet;
+    if (!tempFound){
+      var tm = text.match(/(?:serving temperature|service temperature|serve(?:d)? at|temperature)[:\s]{0,14}(\d{1,2}(?:\.\d)?)\s*(?:[-–—]|to)\s*(\d{1,2}(?:\.\d)?)\s*°?\s*([CF])\b/i)
+        || text.match(/(?:serving temperature|service temperature|serve(?:d)? at)[:\s]{0,14}(\d{1,2}(?:\.\d)?)\s*°\s*([CF])\b/i)
+        || (/\bserv/i.test(text)
+            ? text.match(/(\d{1,2})\s*[-–—]\s*(\d{1,2})\s*°\s*C\b/) : null)
+        || text.match(/\bserve[^.]{0,44}?(\d{1,2}(?:\.\d)?)\s*°\s*C\b/i);
+      if (tm){
+        /* Groups are (lo, hi, unit), (temp, unit), (lo, hi) or (temp)
+           depending on which pattern matched. */
+        var range = tm[3] != null || /^\d/.test(tm[2] || "");
+        var lo = toCelsius(tm[1], tm[3] || tm[2]);
+        var hi = range ? toCelsius(tm[2], tm[3] || "C") : lo;
+        if (lo >= 2 && hi <= 24 && hi >= lo && hi - lo <= 8){
+          tempFound = { value: hi > lo ? lo + "–" + hi + "°C" : lo + "°C", result: r };
+        }
+      }
+    }
+    if (!decantFound){
+      if (/\b(no (need to )?decant|decanting (is )?not (needed|necessary|required)|do not decant|without decanting)\b/i.test(text)){
+        decantFound = { value: "No decanting needed", result: r };
+      } else {
+        var dm = text.match(/decant(?:ing|ed)?[^.0-9]{0,36}?(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b/i);
+        var dLo = null, dHi = null;
+        if (dm){
+          var mult = /^h/i.test(dm[3]) ? 60 : 1;
+          dLo = Math.round(parseFloat(dm[1]) * mult);
+          dHi = Math.round(parseFloat(dm[2]) * mult);
+        } else {
+          dm = text.match(/decant(?:ing|ed)?[^.0-9]{0,36}?(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b/i)
+            || text.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b[^.]{0,44}?\b(?:in (?:a |the )?decanter|decanting|before serving)\b/i)
+            || text.match(/\b(?:open|aerate)\b[^.0-9]{0,30}?(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b[^.]{0,30}?\bbefore\b/i);
+          if (dm){
+            dLo = Math.round(parseFloat(dm[1]) * (/^h/i.test(dm[2]) ? 60 : 1));
+            dHi = dLo;
+          } else {
+            var wm = text.match(/decant[^.]{0,36}?\b(?:at least\s+)?(half an|an|one|two)\s+hours?\b/i);
+            if (wm){
+              dLo = { "half an":30, "an":60, "one":60, "two":120 }[wm[1].toLowerCase()];
+              dHi = dLo;
+            }
+          }
+        }
+        if (dLo && dLo >= 5 && dHi <= 480 && dHi >= dLo)
+          decantFound = { value: decantText(dLo, dHi), result: r };
+      }
+    }
+  });
+  if (tempFound) addFact("Serving temperature", tempFound.value, tempFound.result);
+  if (decantFound) addFact("Decanting", decantFound.value, decantFound.result);
+
   results.forEach(function(r){
     var years = resultYears(r);
     var wrongVintage = identity.vintage && years.length &&
@@ -1618,7 +1802,7 @@ function extractDetails(results, identity){
     var firstGrape = fields.grapes.split(",")[0].trim();
     fields.style = grapeStyle(firstGrape) || "";
   }
-  return { fields: fields, facts: facts.slice(0, 8) };
+  return { fields: fields, facts: facts.slice(0, 10) };
 }
 /* ---------- official bottle image ----------
    The same search results are mined for a bottle shot: producer pages
@@ -2152,7 +2336,7 @@ function lookupWine(identity, opts){
   var baseNoVintage = [identity.producer, identity.name].filter(Boolean).join(" ");
   var queries = [
     base + " wine ratings tasting notes",
-    baseNoVintage + " grapes blend region alcohol"
+    baseNoVintage + " grapes blend region alcohol serving temperature decant"
   ];
   var all = [], seenUrl = {};
   function collect(results){
@@ -2485,7 +2669,7 @@ $("#btn-form-lookup").addEventListener("click", function(){ runFormLookup(true);
       paintFormPhoto();
       paintFormPulled(formState.officialPhoto
         ? "Name changed — details and reviews cleared, bottle image kept. Tap Auto-fill from the web to refresh everything for the corrected name."
-        : "Name changed — tap Auto-fill from the web to pull in this wine's details, reviews and official image.");
+        : "Name changed — tap Auto-fill from the web to pull in this wine's details, serving notes, reviews and official image.");
     }
   });
 });
@@ -2536,7 +2720,7 @@ function openForm(wine, preset){
   paintFormPhoto();
   paintFormPulled(formState.facts.length || formState.findings.length || formState.officialPhoto
     ? "Details, reviews and the bottle image pulled from the web are below. Auto-fill refreshes them."
-    : "Scanning reads the label for you. For a wine added by hand, type its name and producer, then tap Auto-fill — it pulls in the details, reviews and official bottle image.");
+    : "Scanning reads the label for you. For a wine added by hand, type its name and producer, then tap Auto-fill — it pulls in the details, serving notes, reviews and official bottle image.");
   openOv("ov-form");
 }
 $("#wine-form").addEventListener("submit", function(e){
@@ -2762,7 +2946,7 @@ $("#shop-form").addEventListener("input", function(){
   paintShop();
   if (shopLookupKey && identityKey(shopValues()) !== shopLookupKey){
     shopLookup = null; shopLookupKey = ""; shopSeq++; paintShop();
-    paintShopPulled("Name changed — tap Look it up to pull in this wine's details, reviews and official image.");
+    paintShopPulled("Name changed — tap Look it up to pull in this wine's details, serving notes, reviews and official image.");
   }
 });
 function shopAdd(list){
@@ -2876,15 +3060,18 @@ function openDetail(id, keepOpen){
     }).join("") + '</dl>';
   }
   if (w.notes) html += '<h3 class="sec">Your notes</h3><p style="white-space:pre-wrap;margin:0">'+esc(w.notes)+'</p>';
+  html += servingSectionHTML(w);
 
   var pulledFacts = (w.facts || []).filter(function(f){
     if (f.label === "Region" && (w.region || w.country)) return false;
     if (f.label === "Country" && w.country) return false;
+    /* Serving notes have their own section above. */
+    if (f.label === "Serving temperature" || f.label === "Decanting") return false;
     return true;
   });
   var hasPulled = (w.facts && w.facts.length) || (w.findings && w.findings.length) ||
     safePhoto(w.officialPhoto);
-  html += '<h3 class="sec">Details, scores, reviews &amp; image</h3>'
+  html += '<h3 class="sec">Details, serving, scores, reviews &amp; image</h3>'
     + '<div class="pulled">' + pulledHTML({
         facts: pulledFacts, findings: w.findings || [], lookupAt: w.lookupAt,
         officialPhoto: safePhoto(w.photo) ? w.officialPhoto : null,
@@ -3438,6 +3625,109 @@ function criticScore(w){
   });
   return best;
 }
+/* ----- serving notes -----
+   Published temperature/decanting pulled in with the lookup win; where
+   nothing is published, a general guide for the style and grapes stands
+   in and is labelled as such, so a guide figure is never passed off as
+   the producer's own word. */
+function servingInfo(w){
+  var facts = (w && w.facts) || [];
+  var tempFact = facts.filter(function(f){ return f.label === "Serving temperature"; })[0];
+  var decantFact = facts.filter(function(f){ return f.label === "Decanting"; })[0];
+  var style = (w && w.style) || "";
+  var grapes = grapesInText(((w && w.grapes) || "") + " " + ((w && w.name) || ""));
+  var nameFold = fold(((w && w.producer) || "") + " " + ((w && w.name) || ""));
+  var has = function(list){ return grapes.some(function(g){ return list.indexOf(g) !== -1; }); };
+  var temp, decant, decantShort, guideFor;
+  if (style === "Sparkling" || /\b(champagne|prosecco|cava|cremant|franciacorta)\b/.test(nameFold)){
+    temp = "6–8°C"; decant = "No decanting needed — open just before serving";
+    decantShort = "no decanting"; guideFor = "sparkling wine";
+  } else if (style === "Rosé" || /\b(rose|rosado|rosato)\b/.test(nameFold)){
+    temp = "8–10°C"; decant = "No decanting needed";
+    decantShort = "no decanting"; guideFor = "rosé";
+  } else if (style === "Fortified" || /\b(port|sherry|madeira|marsala|fino|manzanilla)\b/.test(nameFold)){
+    if (/\b(fino|manzanilla)\b/.test(nameFold)){
+      temp = "7–9°C"; decant = "No decanting needed — serve well chilled";
+      decantShort = "no decanting"; guideFor = "fino sherry";
+    } else if (/\bvintage port\b/.test(nameFold)){
+      temp = "16–18°C"; decant = "Decant about an hour before serving, to leave the sediment behind";
+      decantShort = "decant 1 hour"; guideFor = "vintage Port";
+    } else {
+      temp = "14–16°C"; decant = "No decanting needed for most fortified wines";
+      decantShort = "no decanting"; guideFor = "fortified wine";
+    }
+  } else if (style === "White" || style === "Orange"){
+    if (has(["Chardonnay","Viognier","Chenin Blanc","Sémillon","Marsanne","Roussanne","Godello"])){
+      temp = "10–12°C"; decant = "A short decant (20–30 minutes) helps it open up";
+      decantShort = "decant 20–30 min"; guideFor = "a fuller white";
+    } else {
+      temp = style === "Orange" ? "10–12°C" : "7–9°C";
+      decant = "No decanting needed";
+      decantShort = "no decanting";
+      guideFor = style === "Orange" ? "orange wine" : "a crisp white";
+    }
+  } else if (has(["Pinot Noir","Gamay","Barbera"])){
+    temp = "13–15°C"; decant = "Decant 20–30 minutes before serving";
+    decantShort = "decant 20–30 min"; guideFor = "a lighter red";
+  } else if (has(["Nebbiolo","Cabernet Sauvignon","Tannat","Petit Verdot","Touriga Nacional","Aglianico","Mourvèdre","Monastrell"])){
+    temp = "16–18°C"; decant = "Decant 60–90 minutes before serving";
+    decantShort = "decant 60–90 min"; guideFor = "a structured red";
+  } else if (has(["Malbec","Syrah","Shiraz","Zinfandel","Primitivo","Pinotage","Carmenère","Petite Sirah"])){
+    temp = "16–18°C"; decant = "Decant 45–60 minutes before serving";
+    decantShort = "decant 45–60 min"; guideFor = "a bold red";
+  } else {
+    temp = "15–17°C"; decant = "Decant 30–60 minutes before serving";
+    decantShort = "decant 30–60 min"; guideFor = "a medium-bodied red";
+  }
+  /* An older bottle is fragile: gentle handling beats a long decant. */
+  var vintage = parseInt(w && w.vintage, 10);
+  var age = vintage ? new Date().getFullYear() - vintage : 0;
+  if (!decantFact && age >= 10 && style !== "Sparkling" && style !== "Rosé" &&
+      decantShort !== "no decanting"){
+    decant = "Stand it upright beforehand, then decant gently just before serving to leave sediment behind";
+    decantShort = "decant gently, just before serving";
+  } else if (!decantFact && age >= 1 && age <= 2 && /60–90/.test(decant)){
+    decant = "Decant 90–120 minutes before serving — a young, structured red needs the air";
+    decantShort = "decant 90–120 min";
+  }
+  if (decantFact){
+    decant = decantFact.value;
+    decantShort = /^no decanting/i.test(decant) ? "no decanting"
+      : decant.replace(/^Decant\s+/i, "decant ").replace(/\s+before serving$/i, "");
+  }
+  return {
+    temp: tempFact ? tempFact.value : temp,
+    tempFact: tempFact || null,
+    decant: decant, decantShort: decantShort,
+    decantFact: decantFact || null,
+    guideFor: guideFor,
+    published: !!(tempFact || decantFact)
+  };
+}
+function servingLineHTML(w){
+  var s = servingInfo(w);
+  return '<p class="serving-line">Serve at ' + esc(s.temp)
+    + ' <span>· ' + esc(s.decantShort) + '</span></p>';
+}
+function servingSectionHTML(w){
+  var s = servingInfo(w);
+  function note(fact){
+    if (!fact) return ' <span class="muted">(general guide for ' + esc(s.guideFor) + ')</span>';
+    var url = safeUrl(fact.sourceUrl);
+    return ' <span class="muted">(published'
+      + (url ? ' by <a class="source-link" target="_blank" rel="noopener" href="' + esc(url) + '">'
+          + esc(fact.source || sourceName(url)) + ' ↗</a>'
+        : fact.source ? ' by ' + esc(fact.source) : '')
+      + ')</span>';
+  }
+  return '<h3 class="sec">Serving</h3><dl class="facts" style="margin-top:0">'
+    + '<div><dt>Temperature</dt><dd>' + esc(s.temp) + note(s.tempFact) + '</dd></div>'
+    + '<div><dt>Decanting</dt><dd>' + esc(s.decant) + note(s.decantFact) + '</dd></div></dl>'
+    + (s.published ? ''
+        : '<p class="muted" style="margin:8px 0 0">No published serving notes pulled in yet — '
+          + 'Refresh details below and they will replace this guide if the producer or a retailer '
+          + 'publishes them.</p>');
+}
 function scoreTonight(w, foodId, occasion){
   var food = FOODS[foodId] || FOODS.surprise;
   var score = 0, reasons = [];
@@ -3541,6 +3831,7 @@ function renderTonightPick(pick){
     + '<h3>' + esc([w.producer, w.name, w.vintage].filter(Boolean).join(" ")) + '</h3>'
     + '<span class="meta" style="color:var(--dim)">' + esc([w.region, w.country].filter(Boolean).join(", "))
     + (w.grapes ? ' · ' + esc(w.grapes) : '') + '</span>'
+    + servingLineHTML(w)
     + '<ul>' + pick.reasons.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join("") + '</ul>'
     + '<div class="row"><button class="btn primary small" type="button" id="tonight-open">Open this wine</button>'
     + '<button class="btn small" type="button" id="tonight-drink">Log a bottle drunk</button>'
@@ -4513,6 +4804,7 @@ function renderRecommendations(){
         + (c.grapes ? '<br>' + esc(c.grapes) : '') + '</span>'
         + '</div></div>'
         + '<p class="descriptor">' + esc(c.descriptor) + '</p>'
+        + servingLineHTML(c)
         + '<ul class="why">' + reasons.slice(0, 3).map(function(r){
             return '<li>' + esc(r) + '</li>';
           }).join("") + '</ul>'
@@ -4607,6 +4899,946 @@ function renderRecommendations(){
   });
 }
 
+/* ---------- tasting history timeline ----------
+   Every logged bottle across the whole cellar, newest first, grouped by
+   month. It is built from the same drinks records as the wine pages, so
+   logging a bottle anywhere adds it here. */
+var timelineShown = 12;
+function renderTimeline(){
+  var el = $("#timeline-body");
+  if (!el) return;
+  var entries = [];
+  wines.forEach(function(w){
+    (w.drinks || []).forEach(function(d, i){
+      entries.push({ wine: w, drink: d, order: i });
+    });
+  });
+  if (!entries.length){
+    el.innerHTML = '<div class="empty"><h3>Nothing drunk yet</h3>'
+      + '<p>When you log a bottle drunk and rate it, it will appear here — '
+      + 'a running history of what you have enjoyed and what you scored it.</p></div>';
+    return;
+  }
+  entries.sort(function(a, b){
+    var da = /^\d{4}-\d{2}-\d{2}$/.test(a.drink.date || "") ? a.drink.date : "";
+    var db = /^\d{4}-\d{2}-\d{2}$/.test(b.drink.date || "") ? b.drink.date : "";
+    if (da !== db) return db.localeCompare(da);
+    return b.order - a.order;
+  });
+  var ratings = entries.map(function(e){ return e.drink.rating; })
+    .filter(function(r){ return r > 0; });
+  var best = null;
+  entries.forEach(function(e){
+    if (e.drink.rating > 0 && (!best || e.drink.rating > best.drink.rating)) best = e;
+  });
+  var summary = '<div class="tl-summary">'
+    + '<span class="badge"><b>' + entries.length + '</b> '
+    + (entries.length === 1 ? "bottle" : "bottles") + ' drunk</span>';
+  if (ratings.length)
+    summary += '<span class="badge">Average <b>★ '
+      + (Math.round(ratings.reduce(function(a, b){ return a + b; }, 0) / ratings.length * 10) / 10)
+      + '/10</b></span>';
+  if (best)
+    summary += '<span class="badge">Highest rated: <b>'
+      + esc([best.wine.producer, best.wine.name].filter(Boolean).join(" "))
+      + ' ★' + best.drink.rating + '/10</b></span>';
+  summary += '</div>';
+
+  var shown = entries.slice(0, timelineShown);
+  var html = summary + '<div class="timeline">';
+  var month = null;
+  shown.forEach(function(e){
+    var d = e.drink, w = e.wine;
+    var label = "Date not recorded";
+    var m = String(d.date || "").match(/^(\d{4})-(\d{2})-\d{2}$/);
+    if (m){
+      var dt = new Date(+m[1], +m[2] - 1, 1);
+      label = dt.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    }
+    if (label !== month){
+      if (month !== null) html += '</ol>';
+      month = label;
+      html += '<h3 class="tl-month">' + esc(label) + '</h3><ol class="tl-list">';
+    }
+    var meta = [fmtDate(d.date), [w.region, w.country].filter(Boolean).join(", "), w.grapes]
+      .filter(Boolean).join(" · ");
+    html += '<li class="tl-item"><div class="tl-card" role="button" tabindex="0" data-tl-open="'
+      + esc(w.id) + '" aria-label="Open ' + esc(w.name) + '">'
+      + '<span class="thumb">' + thumbHTML(w) + '</span>'
+      + '<span class="body"><span class="badges" style="margin:0;padding:0">'
+      + (d.rating ? '<span class="badge score">★ ' + d.rating + '/10</span>'
+                  : '<span class="badge">Not rated</span>')
+      + (w.style ? '<span class="badge">' + esc(w.style) + '</span>' : '')
+      + '</span><h3>' + esc([w.producer, w.name, w.vintage].filter(Boolean).join(" ")) + '</h3>'
+      + '<span class="meta">' + esc(meta) + '</span>'
+      + (d.notes ? '<p class="tl-notes">' + esc(d.notes) + '</p>' : '')
+      + '</span></div></li>';
+  });
+  if (month !== null) html += '</ol>';
+  html += '</div>';
+  if (entries.length > timelineShown)
+    html += '<div class="row" style="margin-top:14px"><button class="btn" type="button" id="btn-tl-more">'
+      + 'Show earlier tastings (' + (entries.length - timelineShown) + ' more)</button></div>';
+  else if (timelineShown > 12 && entries.length > 12)
+    html += '<div class="row" style="margin-top:14px"><button class="btn" type="button" id="btn-tl-less">'
+      + 'Show fewer</button></div>';
+  el.innerHTML = html;
+  attachThumbFallbacks(el, shown.map(function(e){ return e.wine; }));
+  $$("[data-tl-open]", el).forEach(function(card){
+    card.addEventListener("click", function(){ openDetail(card.getAttribute("data-tl-open")); });
+    card.addEventListener("keydown", function(ev){
+      if (ev.key === "Enter" || ev.key === " "){
+        ev.preventDefault(); openDetail(card.getAttribute("data-tl-open"));
+      }
+    });
+  });
+  var more = $("#btn-tl-more", el);
+  if (more) more.addEventListener("click", function(){
+    timelineShown += 12; renderTimeline();
+  });
+  var less = $("#btn-tl-less", el);
+  if (less) less.addEventListener("click", function(){
+    timelineShown = 12; renderTimeline();
+  });
+}
+
+/* ---------- search as you type (adding without a photo) ----------
+   Typing a wine name in the add form suggests matches instantly from the
+   recommendation catalogue and from wines already here, with a debounced
+   web search for more when the catalogue has little. Picking one fills
+   the form and pulls in its details, serving notes and bottle image, so
+   adding by hand is nearly as quick as scanning. */
+var suggestItems = [], suggestIndex = -1, suggestSeq = 0, suggestWebTimer = null;
+var suggestWebCache = {};
+function suggestMatchScore(words, qTokens){
+  var score = 0;
+  for (var i = 0; i < qTokens.length; i++){
+    var t = qTokens[i], best = 0;
+    for (var j = 0; j < words.length; j++){
+      if (words[j].indexOf(t) === 0) best = Math.max(best, 2);
+      else if (words[j].indexOf(t) !== -1) best = Math.max(best, 1);
+    }
+    if (!best) return -1;
+    score += best;
+  }
+  return score;
+}
+function instantSuggestions(q){
+  var qTokens = fold(q).split(" ").filter(Boolean);
+  if (!qTokens.length) return [];
+  var own = wines.map(function(w){
+    var words = fold([w.producer, w.name, w.region, w.country, w.grapes, w.style].join(" "))
+      .split(" ").filter(Boolean);
+    return { kind: "own", wine: w, score: suggestMatchScore(words, qTokens) };
+  }).filter(function(x){ return x.score >= 0; })
+    .sort(function(a, b){ return b.score - a.score; }).slice(0, 3);
+  var catalogue = REC_CATALOGUE.map(function(c){
+    var words = fold([c.producer, c.name, c.region, c.country, c.grapes, c.style].join(" "))
+      .split(" ").filter(Boolean);
+    var score = suggestMatchScore(words, qTokens);
+    if (score < 0) return null;
+    if (fold(c.name).indexOf(fold(q)) === 0) score += 3;
+    if (fold(c.producer).indexOf(fold(q)) === 0) score += 2;
+    return { kind: "catalogue", c: c, score: score + c.appeal * 0.1 };
+  }).filter(Boolean)
+    .sort(function(a, b){ return b.score - a.score; })
+    .slice(0, Math.max(0, 7 - own.length));
+  return own.concat(catalogue);
+}
+function webSuggestionFromTitle(title, qTokens){
+  var t = cleanText(title);
+  if (/^(best|top)\b|\bwine list\b|\bhow to\b|\bguide to\b/i.test(t)) return null;
+  t = t.split("|")[0].trim();
+  var dashParts = t.split(/\s+[-–—]\s+/);
+  if (dashParts.length > 1 && dashParts[0].split(" ").length >= 2) t = dashParts[0].trim();
+  var vintage = "";
+  var ym = t.match(/\b(19|20)\d{2}\b/);
+  if (ym){ vintage = ym[0]; t = t.replace(ym[0], " "); }
+  t = t.replace(/£\s?\d+(?:\.\d{2})?/g, " ")
+    .replace(/\b\d+(?:\.\d+)?\s?(cl|ml|l)\b/gi, " ")
+    .replace(/^buy\s+/i, "")
+    .replace(/\s+wine$/i, "")
+    .replace(/\s+/g, " ").replace(/[\s,;:–—-]+$/, "").trim();
+  if (t.length < 4 || t.length > 64 || t.split(" ").length < 2) return null;
+  if (/\b(review|reviews|rating|ratings|shop|store|delivery|case of)\b/i.test(t)) return null;
+  var words = fold(t).split(" ").filter(Boolean);
+  var hits = qTokens.filter(function(tok){
+    return words.some(function(w){ return w.indexOf(tok) === 0 || tok.indexOf(w) === 0; });
+  }).length;
+  if (hits < Math.ceil(qTokens.length / 2)) return null;
+  var producer = "", name = t;
+  var producers = [];
+  REC_CATALOGUE.forEach(function(c){
+    if (producers.indexOf(c.producer) === -1) producers.push(c.producer);
+  });
+  producers.sort(function(a, b){ return b.length - a.length; });
+  for (var i = 0; i < producers.length; i++){
+    if (fold(t).indexOf(fold(producers[i]) + " ") === 0){
+      producer = producers[i];
+      name = t.split(" ").slice(producers[i].split(" ").length).join(" ");
+      break;
+    }
+  }
+  if (!name) return null;
+  return { kind: "web", name: name, producer: producer, vintage: vintage };
+}
+function hideSuggestions(){
+  suggestSeq++;
+  clearTimeout(suggestWebTimer);
+  suggestItems = []; suggestIndex = -1;
+  var box = $("#name-suggest");
+  box.classList.remove("show"); box.innerHTML = "";
+  $("#wine-form").elements.name.setAttribute("aria-expanded", "false");
+}
+function paintSuggestions(items, note){
+  suggestItems = items; suggestIndex = -1;
+  var box = $("#name-suggest");
+  var input = $("#wine-form").elements.name;
+  if (!items.length && !note){ hideSuggestions(); return; }
+  box.innerHTML = items.map(function(item, idx){
+    var title, meta, tag;
+    if (item.kind === "own"){
+      var w = item.wine;
+      title = [w.producer, w.name, w.vintage].filter(Boolean).join(" ");
+      meta = [w.region, w.country, w.grapes].filter(Boolean).join(" · ");
+      tag = w.list === "wishlist" ? "Already on your wishlist"
+        : isFinished(w) ? "Finished — you have had this before"
+        : "Already in your cellar";
+    } else if (item.kind === "catalogue"){
+      var c = item.c;
+      title = recDisplayName(c);
+      meta = [c.region, c.country, c.grapes].filter(Boolean).join(" · ");
+      tag = c.style;
+    } else {
+      title = [item.producer, item.name, item.vintage].filter(Boolean).join(" ");
+      meta = "Found on the web — details pull in when picked";
+      tag = "From the web";
+    }
+    return '<button type="button" role="option" id="suggest-' + idx
+      + '" aria-selected="false" data-suggest="' + idx + '">'
+      + '<span class="s-name">' + esc(title) + '</span>'
+      + '<span class="s-meta"><span class="s-tag">' + esc(tag) + '</span>'
+      + (meta ? ' · ' + esc(meta) : '') + '</span></button>';
+  }).join("") + (note ? '<div class="s-note">' + esc(note) + '</div>' : "");
+  box.classList.add("show");
+  input.setAttribute("aria-expanded", "true");
+  $$("[data-suggest]", box).forEach(function(btn){
+    btn.addEventListener("mousedown", function(ev){ ev.preventDefault(); });
+    btn.addEventListener("click", function(){
+      pickSuggestion(suggestItems[+btn.getAttribute("data-suggest")]);
+    });
+  });
+}
+function clearPulledForSuggestion(){
+  formState.facts = []; formState.findings = []; formState.lookupAt = null;
+  formState.lookupKey = "";
+  formState.officialPhoto = null; formState.officialSource = null;
+  formState.officialSourceUrl = null; formState.officialLabel = null;
+  formState.officialRemoved = false;
+  paintFormPhoto();
+}
+function pickSuggestion(item){
+  if (!item) return;
+  var f = $("#wine-form");
+  hideSuggestions();
+  clearPulledForSuggestion();
+  if (item.kind === "catalogue"){
+    var c = item.c;
+    f.elements.name.value = c.name;
+    f.elements.producer.value = c.producer;
+    f.elements.region.value = c.region;
+    f.elements.country.value = c.country;
+    f.elements.grapes.value = c.grapes;
+    f.elements.style.value = c.style;
+    formState.styleAuto = false;
+    paintFormPhoto();
+    toast(recDisplayName(c) + " filled in — pulling its details, serving notes and image.");
+  } else if (item.kind === "own"){
+    var w = item.wine;
+    f.elements.name.value = w.name;
+    f.elements.producer.value = w.producer || "";
+    if (w.vintage) f.elements.vintage.value = w.vintage;
+    f.elements.region.value = w.region || "";
+    f.elements.country.value = w.country || "";
+    f.elements.grapes.value = w.grapes || "";
+    if (w.style) f.elements.style.value = w.style;
+    formState.styleAuto = false;
+    paintFormPhoto();
+    toast(w.list === "wishlist"
+      ? "That one is already on your wishlist — saving adds a second entry."
+      : isFinished(w)
+        ? "You have finished this one before — saving adds it afresh."
+        : "Already in your cellar — saving adds a separate entry. "
+          + "To add a bottle to the existing wine, use + on its page instead.");
+  } else {
+    f.elements.name.value = item.name;
+    if (item.producer) f.elements.producer.value = item.producer;
+    if (item.vintage) f.elements.vintage.value = item.vintage;
+    toast("Filled in from the web — check it, then the details pull in below.");
+  }
+  runFormLookup();
+}
+function updateSuggestions(){
+  var input = $("#wine-form").elements.name;
+  var q = input.value.trim();
+  clearTimeout(suggestWebTimer);
+  if (q.length < 2 || !$("#ov-form").classList.contains("open")){
+    hideSuggestions();
+    return;
+  }
+  var seq = ++suggestSeq;
+  var instant = instantSuggestions(q);
+  var wantWeb = q.length >= 5 && instant.length < 4 && navigator.onLine !== false;
+  paintSuggestions(instant, wantWeb
+    ? "Searching the web for more matches…"
+    : instant.length ? "" : "No matches yet — keep typing, or add the producer and tap Auto-fill from the web.");
+  if (!wantWeb) return;
+  var cacheKey = fold(q);
+  function showWeb(webItems){
+    if (seq !== suggestSeq || input.value.trim() !== q) return;
+    var seen = {};
+    instant.forEach(function(item){
+      var key = item.kind === "own"
+        ? fold(item.wine.producer + " " + item.wine.name)
+        : fold(item.c.producer + " " + item.c.name);
+      seen[key] = true;
+    });
+    var extra = webItems.filter(function(item){
+      var key = fold(item.producer + " " + item.name);
+      if (seen[key]) return false;
+      seen[key] = true;
+      return true;
+    }).slice(0, 5);
+    paintSuggestions(instant.concat(extra), instant.length || extra.length ? ""
+      : "Nothing found for that yet — check the spelling, or tap Auto-fill from the web.");
+  }
+  if (suggestWebCache[cacheKey]){ showWeb(suggestWebCache[cacheKey]); return; }
+  suggestWebTimer = setTimeout(function(){
+    if (seq !== suggestSeq) return;
+    searchWeb(q + " wine buy UK").then(function(results){
+      var qTokens = fold(q).split(" ").filter(Boolean);
+      var seen = {}, webItems = [];
+      (results || []).forEach(function(r){
+        var item = webSuggestionFromTitle(r.title, qTokens);
+        if (!item) return;
+        var key = fold(item.producer + " " + item.name);
+        if (seen[key]) return;
+        seen[key] = true;
+        webItems.push(item);
+      });
+      suggestWebCache[cacheKey] = webItems;
+      showWeb(webItems);
+    }).catch(function(){
+      if (seq === suggestSeq)
+        paintSuggestions(instant, instant.length ? ""
+          : "The web search could not be reached — tap Auto-fill from the web to try again.");
+    });
+  }, 900);
+}
+(function wireSuggestions(){
+  var input = $("#wine-form").elements.name;
+  input.addEventListener("input", updateSuggestions);
+  input.addEventListener("focus", function(){
+    if (input.value.trim().length >= 2) updateSuggestions();
+  });
+  input.addEventListener("blur", function(){
+    setTimeout(hideSuggestions, 180);
+  });
+  input.addEventListener("keydown", function(ev){
+    var box = $("#name-suggest");
+    if (!box.classList.contains("show")) return;
+    if (ev.key === "Escape"){ hideSuggestions(); return; }
+    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp" && ev.key !== "Enter") return;
+    if (!suggestItems.length) return;
+    if (ev.key === "Enter"){
+      if (suggestIndex >= 0){
+        ev.preventDefault();
+        pickSuggestion(suggestItems[suggestIndex]);
+      }
+      return;
+    }
+    ev.preventDefault();
+    suggestIndex += ev.key === "ArrowDown" ? 1 : -1;
+    if (suggestIndex < 0) suggestIndex = suggestItems.length - 1;
+    if (suggestIndex >= suggestItems.length) suggestIndex = 0;
+    $$("[data-suggest]", box).forEach(function(btn, idx){
+      btn.setAttribute("aria-selected", idx === suggestIndex ? "true" : "false");
+      if (idx === suggestIndex) btn.scrollIntoView({ block: "nearest" });
+    });
+  });
+})();
+
+/* ---------- restaurant wine list scanner ----------
+   The list photo is read on the device (same reader as a bottle label,
+   at higher resolution because list print is small). Each line with a
+   price becomes a candidate: matched against the catalogue and the
+   cellar where possible, scored against the taste profile, and — for
+   the best matches — checked against UK shop prices so the restaurant
+   mark-up is visible before ordering. The read text stays editable,
+   because photo reading can misread a name and a corrected line
+   re-scores instantly. */
+var listEntries = [], listSeq = 0, listChecking = false, listPriceCache = {};
+function listLinePrices(line){
+  var prices = [];
+  var rest = String(line).replace(/£\s*(\d{1,4}(?:\.\d{1,2})?)/g, function(m, p){
+    prices.push(parseFloat(p));
+    return " ";
+  });
+  if (!prices.length){
+    /* Bare prices at the end of the line ("… 42" or "125ml 9  175ml 12  42").
+       Strip trailing numbers one at a time, stopping at a vintage year. */
+    var guard = 0;
+    while (guard++ < 4){
+      var m = rest.match(/(?:^|[\s.·•-])(\d{1,3}(?:\.\d{1,2})?)\s*$/);
+      if (!m) break;
+      var v = parseFloat(m[1]);
+      if (!(v >= 4 && v <= 2000)) break;
+      prices.unshift(v);
+      rest = rest.slice(0, rest.length - m[0].length) + " ";
+      if (!/[\s.·•-]\d{1,3}(?:\.\d{1,2})?\s*$/.test(rest)) break;
+    }
+  }
+  prices = prices.filter(function(p){ return p >= 4 && p <= 3000; });
+  return { prices: prices, rest: rest };
+}
+function parseWineList(text){
+  var sectionStyle = "", entries = [], seen = {};
+  var headingStyles = [
+    [/^(sparkling|champagne|prosecco|cava|fizz)/, "Sparkling"],
+    [/^(rose|rosé|pink)/, "Rosé"],
+    [/^(white|blanc|blanco|bianco)/, "White"],
+    [/^(red|rouge|tinto|rosso)/, "Red"],
+    [/^(fortified|port|sherry|dessert|sweet)/, "Fortified"],
+    [/^(orange|skin contact)/, "Orange"]
+  ];
+  String(text || "").split(/\n+/).forEach(function(rawLine){
+    var line = cleanText(String(rawLine).replace(/[|]/g, " "));
+    if (line.length < 3) return;
+    var folded = fold(line);
+    if (/^(wine list|our wines|wines|by the glass|by the bottle|bottle|glass|125ml|175ml|250ml|vintages may vary|a discretionary|service charge|please ask|allerg)/.test(folded)
+        || /\b(125ml|175ml|250ml)\b/.test(folded) && !/£/.test(line) && line.split(" ").length <= 6)
+      return;
+    var isHeading = false;
+    headingStyles.forEach(function(pair){
+      if (pair[0].test(folded) && line.split(" ").length <= 4 && !/£|\d{2}/.test(line)){
+        sectionStyle = pair[1];
+        isHeading = true;
+      }
+    });
+    if (isHeading) return;
+    if (/^(france|italy|spain|portugal|germany|austria|chile|argentina|australia|new zealand|south africa|united states|england|old world|new world)$/.test(folded))
+      return;
+
+    var parsed = listLinePrices(line);
+    var prices = parsed.prices;
+    var namePart = cleanText(parsed.rest.replace(/\.{2,}/g, " ").replace(/[·•]/g, " "));
+    /* A line that is only a price belongs to the wine above it. */
+    if (!/[A-Za-zÀ-ÿ]{2}/.test(namePart)){
+      var prev = entries[entries.length - 1];
+      if (prev && !prev.menuPrice && prices.length){
+        prev.menuPrice = Math.max.apply(null, prices);
+        if (prices.length > 1 && Math.min.apply(null, prices) < prev.menuPrice * 0.7)
+          prev.glassPrice = Math.min.apply(null, prices);
+      }
+      return;
+    }
+    namePart = namePart.replace(/^\d{1,3}[.)]\s*/, "")
+      .replace(/\b\d+(?:\.\d+)?\s?(cl|ml)\b/gi, " ")
+      .replace(/\b\d{1,2}(?:\.\d)?\s*%\s*(abv|vol)?\b/gi, " ")
+      .replace(/\s+(bottle|glass)$/i, "")
+      .replace(/[\s,;:–—-]+$/, "").trim();
+    namePart = cleanText(namePart);
+    var vintage = "";
+    var ym = namePart.match(/\b(19|20)\d{2}\b/);
+    if (ym && +ym[0] >= 1950 && +ym[0] <= new Date().getFullYear() + 1){
+      vintage = ym[0];
+      namePart = cleanText(namePart.replace(ym[0], " ").replace(/[\s,;:–—-]+$/, ""));
+    }
+    if (namePart.length < 3) return;
+
+    var grapes = grapesInText(namePart);
+    var regionHit = regionInText(namePart);
+    var winey = grapes.length || regionHit || matchListCatalogue(namePart) ||
+      /\b(chateau|domaine|bodega|vina|quinta|tenuta|cantina|weingut|clos|mas|estate|reserva|reserve|gran|crianza|brut|cuvee|classico|superiore)\b/.test(fold(namePart));
+    if (!prices.length){
+      /* No price: a description of the wine above, or a wine whose price
+         was not read. Descriptions are longer, sentence-like, or start
+         lower-case; a short capitalised line is kept as a wine. */
+      var prevEntry = entries[entries.length - 1];
+      var looksDescription = /^[a-zà-ÿ]/.test(namePart) || namePart.split(" ").length > 8 ||
+        /\b(notes of|aromas|palate|finish|hints of|flavours|flavors)\b/i.test(namePart);
+      if (prevEntry && !prevEntry.description && looksDescription && !winey){
+        prevEntry.description = namePart;
+        return;
+      }
+      if (!winey && namePart.split(" ").length > 6) return;
+      if (!winey && prevEntry && !prevEntry.description){
+        prevEntry.description = namePart;
+        return;
+      }
+    }
+    var menuPrice = prices.length ? Math.max.apply(null, prices) : 0;
+    var glassPrice = prices.length > 1 && Math.min.apply(null, prices) < menuPrice * 0.7
+      ? Math.min.apply(null, prices) : 0;
+    var key = fold(namePart) + "|" + vintage + "|" + menuPrice;
+    if (seen[key]) return;
+    seen[key] = true;
+    entries.push({
+      raw: namePart, vintage: vintage, menuPrice: menuPrice, glassPrice: glassPrice,
+      sectionStyle: sectionStyle, description: "",
+      retail: 0, retailSource: null, retailUrl: null, retailApprox: false,
+      priceChecked: false, added: false
+    });
+  });
+  return entries.slice(0, 80);
+}
+function matchListCatalogue(raw){
+  var rawFold = fold(raw), rawTokens = tokens(raw);
+  var best = null, bestScore = 0;
+  REC_CATALOGUE.forEach(function(c){
+    var producerHit = tokens(c.producer).some(function(t){
+      return hasPhrase(rawFold, t);
+    });
+    var nameTokens = tokens(c.name);
+    var overlap = nameTokens.filter(function(t){
+      return rawTokens.indexOf(t) !== -1;
+    }).length;
+    var grapeWords = {};
+    GRAPES.forEach(function(g){ fold(g[0]).split(" ").forEach(function(t){ grapeWords[t] = 1; }); });
+    var distinctive = nameTokens.some(function(t){ return !grapeWords[t]; });
+    var exactName = distinctive && nameTokens.length >= 2 && hasPhrase(rawFold, c.name);
+    if (!exactName && !(producerHit && overlap >= Math.ceil(nameTokens.length / 2))) return;
+    var score = overlap * 2 + (producerHit ? 3 : 0) + (exactName ? 4 : 0);
+    if (score > bestScore){ bestScore = score; best = c; }
+  });
+  return best;
+}
+function matchListOwn(raw){
+  var rawFold = fold(raw), rawTokens = tokens(raw);
+  var best = null, bestScore = 0;
+  wines.forEach(function(w){
+    var producerHit = w.producer && tokens(w.producer).some(function(t){
+      return hasPhrase(rawFold, t);
+    });
+    var nameTokens = tokens(w.name);
+    var overlap = nameTokens.filter(function(t){
+      return rawTokens.indexOf(t) !== -1;
+    }).length;
+    var grapeWords = {};
+    GRAPES.forEach(function(g){ fold(g[0]).split(" ").forEach(function(t){ grapeWords[t] = 1; }); });
+    var distinctive = nameTokens.some(function(t){ return !grapeWords[t]; });
+    var exactName = distinctive && nameTokens.length >= 2 && hasPhrase(rawFold, w.name);
+    if (!exactName && !(producerHit && overlap >= Math.ceil(nameTokens.length / 2))) return;
+    var score = overlap * 2 + (producerHit ? 3 : 0) + (exactName ? 4 : 0);
+    if (score > bestScore){ bestScore = score; best = w; }
+  });
+  return best;
+}
+function scoreListEntry(entry, profile){
+  var catalogue = matchListCatalogue(entry.raw);
+  var own = matchListOwn(entry.raw);
+  var grapes = grapesInText(entry.raw + " " + entry.description);
+  var regionHit = regionInText(entry.raw + " " + entry.description);
+  var style = "";
+  var f = fold(entry.raw);
+  if (/\b(rose|rosado|rosato)\b/.test(f)) style = "Rosé";
+  else if (/\b(champagne|prosecco|cava|cremant|franciacorta|sparkling|brut)\b/.test(f)) style = "Sparkling";
+  else if (/\b(port|sherry|madeira|marsala|fino|manzanilla)\b/.test(f)) style = "Fortified";
+  else if (/\b(blanc|blanco|bianco|white)\b/.test(f)) style = "White";
+  else if (/\b(rouge|tinto|rosso|red)\b/.test(f)) style = "Red";
+  if (!style) style = entry.sectionStyle || "";
+  if (!style && grapes.length) style = grapeStyle(grapes[0]) || "";
+  var candidate;
+  if (catalogue){
+    candidate = { producer: catalogue.producer, name: catalogue.name,
+      region: catalogue.region, country: catalogue.country, style: catalogue.style,
+      grapes: catalogue.grapes, traits: catalogue.traits,
+      tier: catalogue.tier, appeal: catalogue.appeal };
+    entry.displayName = recDisplayName(catalogue);
+    entry.descriptor = catalogue.descriptor;
+  } else {
+    var traitSet = {};
+    grapes.forEach(function(g){
+      (GRAPE_TRAITS[g] || []).forEach(function(t){ traitSet[t] = true; });
+    });
+    noteTraitsIn(entry.description).forEach(function(hit){
+      if (!hit.negated) traitSet[hit.trait] = true;
+    });
+    candidate = { producer: own ? own.producer : "", name: entry.raw,
+      region: regionHit ? regionHit.region : (own ? own.region : ""),
+      country: regionHit ? regionHit.country : (own ? own.country : ""),
+      style: style || (own ? own.style : "Red"),
+      grapes: grapes.join(", ") || (own ? own.grapes : ""),
+      traits: Object.keys(traitSet),
+      tier: entry.menuPrice ? (entry.menuPrice < 38 ? 1 : entry.menuPrice < 75 ? 2 : 3) : 2,
+      appeal: 6 };
+    entry.displayName = entry.raw;
+    entry.descriptor = entry.description || "";
+  }
+  entry.candidate = candidate;
+  entry.catalogue = catalogue;
+  entry.own = own;
+  var scored = scoreCandidate(candidate, profile);
+  entry.tasteScore = scored.score;
+  entry.reasons = scored.reasons.slice();
+  if (own){
+    var avg = avgRating(own);
+    if (avg) entry.reasons.unshift("You have had this before and rated it ★ "
+      + (Math.round(avg * 10) / 10) + "/10.");
+    else if (own.list === "wishlist") entry.reasons.unshift("Already on your wishlist.");
+    else if (!isFinished(own)) entry.reasons.unshift("Already in your cellar ("
+      + (+own.qty || 0) + (+own.qty === 1 ? " bottle" : " bottles") + ").");
+    else entry.reasons.unshift("You have finished a bottle of this before.");
+  }
+  if (!entry.reasons.length)
+    entry.reasons.push(candidate.style
+      ? "A " + candidate.style.toLowerCase() + " in territory your taste points to."
+      : "Worth a look on this list.");
+  entry.combinedScore = entry.tasteScore + listValueBonus(entry);
+  return entry;
+}
+function listMarkup(entry){
+  if (!entry.menuPrice || !entry.retail) return null;
+  return entry.menuPrice / entry.retail;
+}
+function listValueBonus(entry){
+  var markup = listMarkup(entry);
+  if (!markup) return 0;
+  if (markup <= 1.6) return 1.2;
+  if (markup <= 2.2) return 0.6;
+  if (markup <= 3) return 0;
+  if (markup <= 4) return -0.8;
+  return -1.5;
+}
+function listVerdict(entry){
+  var markup = listMarkup(entry);
+  if (!markup) return null;
+  var label = markup <= 1.8 ? "Fair for a restaurant"
+    : markup <= 2.6 ? "Typical restaurant mark-up"
+    : markup <= 3.5 ? "Steep mark-up"
+    : "Very steep — poor value";
+  var cls = markup <= 1.8 ? "fair" : markup <= 2.6 ? "typical" : "steep";
+  return { markup: markup, label: label, cls: cls };
+}
+function listMatchLabel(entry){
+  if (entry.tasteScore >= 2.5) return "Strong match";
+  if (entry.tasteScore >= 1.2) return "Good match";
+  if (entry.tasteScore >= 0.3) return "Worth a try";
+  return "Less your style";
+}
+function checkListEntryPrice(entry){
+  var c = entry.candidate;
+  var identity = { producer: c.producer, name: c.name, vintage: entry.vintage,
+    grapes: c.grapes, region: c.region, country: c.country };
+  var cacheKey = identityKey(identity);
+  if (listPriceCache[cacheKey]){
+    var cached = listPriceCache[cacheKey];
+    entry.retail = cached.retail; entry.retailSource = cached.retailSource;
+    entry.retailUrl = cached.retailUrl; entry.retailApprox = cached.retailApprox;
+    entry.priceChecked = true;
+    entry.combinedScore = entry.tasteScore + listValueBonus(entry);
+    return Promise.resolve(entry);
+  }
+  var query = [c.producer, c.name, entry.vintage].filter(Boolean).join(" ")
+    + " wine buy price UK";
+  return searchWeb(query).then(function(results){
+    var hit = extractPrices(results, identity);
+    if (hit) return { hit: hit, approx: false };
+    if (!entry.vintage) return { hit: null, approx: false };
+    /* No price for that exact vintage: the going rate for other vintages
+       still tells you what the bottle is worth, labelled as approximate. */
+    var noVintage = { producer: c.producer, name: c.name, vintage: "",
+      grapes: c.grapes, region: c.region, country: c.country };
+    return searchWeb([c.producer, c.name].filter(Boolean).join(" ")
+      + " wine buy price UK").then(function(results2){
+      return { hit: extractPrices(results2, noVintage), approx: true };
+    }).catch(function(){ return { hit: null, approx: true }; });
+  }).then(function(out){
+    entry.priceChecked = true;
+    if (out.hit){
+      entry.retail = out.hit.price;
+      entry.retailSource = out.hit.source;
+      entry.retailUrl = out.hit.sourceUrl;
+      entry.retailApprox = out.approx;
+    }
+    entry.combinedScore = entry.tasteScore + listValueBonus(entry);
+    listPriceCache[cacheKey] = { retail: entry.retail,
+      retailSource: entry.retailSource, retailUrl: entry.retailUrl,
+      retailApprox: entry.retailApprox };
+    return entry;
+  }).catch(function(){
+    entry.priceChecked = true;
+    return entry;
+  });
+}
+function listPricesHTML(entry){
+  var html = '<div class="wl-prices">';
+  html += '<span>On the list <b>'
+    + (entry.menuPrice ? esc(fmtMoney(entry.menuPrice)) : "price not read") + '</b>'
+    + (entry.glassPrice ? ' <span class="muted">(glass ' + esc(fmtMoney(entry.glassPrice)) + ')</span>' : '')
+    + '</span>';
+  if (entry.retail){
+    var verdict = listVerdict(entry);
+    html += '<span>Worth about <b>' + esc(fmtMoney(entry.retail)) + '</b> in a shop'
+      + (entry.retailApprox ? ' <span class="muted">(other vintages)</span>' : '')
+      + (safeUrl(entry.retailUrl)
+          ? ' · <a class="source-link" target="_blank" rel="noopener" href="'
+            + esc(safeUrl(entry.retailUrl)) + '">'
+            + esc(entry.retailSource || sourceName(entry.retailUrl)) + ' ↗</a>'
+          : entry.retailSource ? ' · ' + esc(entry.retailSource) : '')
+      + '</span>';
+    if (verdict)
+      html += '<span class="verdict ' + verdict.cls + '">'
+        + (Math.round(verdict.markup * 10) / 10) + '× the shop price — '
+        + esc(verdict.label) + '</span>';
+  } else if (entry.priceChecked){
+    html += '<span class="muted">No UK shop price found to compare.</span>';
+  } else if (listChecking){
+    html += '<span class="muted">Checking shop price…</span>';
+  }
+  return html + '</div>';
+}
+function renderListResults(finalSort){
+  var el = $("#wl-results");
+  if (!listEntries.length){ el.innerHTML = ""; return; }
+  var profile = buildTasteProfile();
+  var ranked = listEntries.slice().sort(function(a, b){
+    return (finalSort ? b.combinedScore - a.combinedScore
+                      : b.tasteScore - a.tasteScore);
+  });
+  var picks = ranked.slice(0, 3);
+  var basedOn = profile.counts.ratedDrinks
+    ? "scored against your " + profile.counts.ratedDrinks
+      + (profile.counts.ratedDrinks === 1 ? " rated bottle" : " rated bottles")
+      + " and tasting notes"
+    : wines.length
+      ? "scored against what is in your cellar and wishlist — rate what you drink and this gets sharper"
+      : "scored on dependable bottles for now — scan in and rate a few of your own and this gets personal";
+  var html = '<h3 class="sec" style="font-family:var(--serif);margin:20px 0 4px">Your best picks on this list</h3>'
+    + '<p class="muted" style="margin:0">Read ' + listEntries.length
+    + (listEntries.length === 1 ? " wine" : " wines") + ', ' + esc(basedOn) + '.'
+    + (finalSort && listEntries.some(function(e){ return e.retail; })
+        ? ' Picks weigh taste against the mark-up, so a fair-priced match can beat a steep one.'
+        : '')
+    + '</p><div class="wl-picks">';
+  html += picks.map(function(entry, idx){
+    var c = entry.candidate;
+    var meta = [[c.region, c.country].filter(Boolean).join(", "), c.grapes, c.style]
+      .filter(Boolean).join(" · ");
+    var serving = servingInfo({ style: c.style, grapes: c.grapes,
+      name: c.name, producer: c.producer, vintage: entry.vintage, facts: [] });
+    return '<article class="wl-pick"><span class="badges" style="margin:0;padding:0">'
+      + '<span class="badge match">#' + (idx + 1) + ' pick</span>'
+      + '<span class="badge">' + esc(listMatchLabel(entry)) + '</span>'
+      + (entry.own ? '<span class="badge wish">Already yours</span>' : '')
+      + '</span><h3>' + esc(entry.displayName)
+      + (entry.vintage ? ' ' + esc(entry.vintage) : '') + '</h3>'
+      + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '')
+      + (entry.descriptor && entry.catalogue
+          ? '<p class="muted" style="font-style:italic;margin:8px 0 0">' + esc(entry.descriptor) + '</p>' : '')
+      + '<ul>' + entry.reasons.slice(0, 3).map(function(r){
+          return '<li>' + esc(r) + '</li>';
+        }).join("") + '</ul>'
+      + '<p class="serving-line">Serve at ' + esc(serving.temp)
+      + ' <span>· ' + esc(serving.decantShort) + '</span></p>'
+      + listPricesHTML(entry)
+      + '<div class="row" style="margin-top:12px">'
+      + (entry.added
+          ? '<button class="btn small" type="button" disabled>On your wishlist</button>'
+          : '<button class="btn primary small" type="button" data-wl-add="'
+            + listEntries.indexOf(entry) + '">Add to wishlist</button>')
+      + '</div></article>';
+  }).join("");
+  html += '</div>';
+  if (ranked.length > picks.length){
+    html += '<h3 class="sec" style="font-family:var(--serif);margin:22px 0 4px">Everything read from the list</h3>'
+      + ranked.map(function(entry){
+        var c = entry.candidate;
+        var verdict = listVerdict(entry);
+        var detail = [listMatchLabel(entry),
+          entry.menuPrice ? "List " + fmtMoney(entry.menuPrice) : "Price not read",
+          entry.retail ? "Shop ≈ " + fmtMoney(entry.retail)
+            + (verdict ? " (" + (Math.round(verdict.markup * 10) / 10) + "×)" : "")
+            : entry.priceChecked ? "No shop price found" : ""]
+          .filter(Boolean).join(" · ");
+        return '<div class="wl-row"><div class="who"><b>' + esc(entry.displayName)
+          + (entry.vintage ? ' ' + esc(entry.vintage) : '') + '</b>'
+          + '<span>' + esc(detail) + '</span></div>'
+          + '<div class="acts">'
+          + (!entry.priceChecked && !listChecking
+              ? '<button class="btn small" type="button" data-wl-price="'
+                + listEntries.indexOf(entry) + '">Check shop price</button>' : '')
+          + (entry.added
+              ? '<button class="btn small" type="button" disabled>On your wishlist</button>'
+              : '<button class="btn small" type="button" data-wl-add="'
+                + listEntries.indexOf(entry) + '">Add to wishlist</button>')
+          + '</div></div>';
+      }).join("");
+  }
+  html += '<p class="muted" style="margin:14px 0 0">Photo reading can misread a name or a price — '
+    + 'check the picks against the list itself, and correct any line in the box above, '
+    + 'then tap Find my best picks again. Shop worth is the median UK price found for that bottle.</p>';
+  el.innerHTML = html;
+  $$("[data-wl-add]", el).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      addListEntryToWishlist(listEntries[+btn.getAttribute("data-wl-add")], finalSort);
+    });
+  });
+  $$("[data-wl-price]", el).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var entry = listEntries[+btn.getAttribute("data-wl-price")];
+      if (!entry) return;
+      btn.disabled = true; btn.textContent = "Checking…";
+      var seq = listSeq;
+      checkListEntryPrice(entry).then(function(){
+        if (seq === listSeq) renderListResults(true);
+      });
+    });
+  });
+}
+function addListEntryToWishlist(entry, finalSort){
+  if (!entry || !ensureReady()) return;
+  if (entry.own){
+    toast(entry.own.list === "wishlist"
+      ? "That one is already on your wishlist."
+      : "That one is already in your cellar.");
+    return;
+  }
+  var c = entry.candidate;
+  wines.unshift({
+    id: uid(), name: c.name, producer: c.producer, vintage: entry.vintage || "",
+    region: c.region, country: c.country, style: c.style, grapes: c.grapes,
+    qty: 1, price: "", targetPrice: "",
+    marketPrice: entry.retail ? String(entry.retail) : "",
+    priceCheckedAt: entry.priceChecked ? todayISO() : null,
+    marketPriceAt: entry.retail ? todayISO() : null,
+    marketPriceSource: entry.retail ? (entry.retailSource || null) : null,
+    marketPriceUrl: entry.retail ? safeUrl(entry.retailUrl) : null,
+    priceHistory: entry.retail
+      ? [{ date: todayISO(), price: entry.retail,
+          source: entry.retailSource || null,
+          sourceUrl: safeUrl(entry.retailUrl) }]
+      : [],
+    boughtFrom: "", list: "wishlist",
+    notes: "Spotted on a restaurant wine list"
+      + (entry.menuPrice ? " at " + fmtMoney(entry.menuPrice) : "")
+      + (entry.reasons.length ? " — " + entry.reasons[0] : "."),
+    photo: null, officialPhoto: null, officialSource: null,
+    officialSourceUrl: null, officialLabel: null,
+    facts: [], findings: [], drinks: [], addedAt: todayISO()
+  });
+  entry.added = true;
+  entry.own = wines[0];
+  save(); render();
+  renderListResults(finalSort);
+  toast("Added " + entry.displayName + " to your wishlist.");
+  maybeAutoImages();
+}
+function analyseWineList(){
+  var text = $("#wl-text").value;
+  var status = $("#wl-status");
+  var seq = ++listSeq;
+  var entries = parseWineList(text);
+  if (!entries.length){
+    listEntries = [];
+    $("#wl-results").innerHTML = '<div class="empty" style="margin-top:16px">'
+      + '<h3>No wines could be read</h3><p>Try a straighter photo in better light, '
+      + 'filling the frame with the list — or type or paste the wines and prices '
+      + 'in the box above, one wine per line.</p></div>';
+    status.textContent = "";
+    return;
+  }
+  var profile = buildTasteProfile();
+  entries.forEach(function(entry){ scoreListEntry(entry, profile); });
+  listEntries = entries;
+  listChecking = true;
+  renderListResults(false);
+  var toCheck = entries.slice().sort(function(a, b){
+    return b.tasteScore - a.tasteScore;
+  }).slice(0, 8);
+  var chain = Promise.resolve();
+  toCheck.forEach(function(entry, i){
+    chain = chain.then(function(){
+      if (seq !== listSeq) return null;
+      status.textContent = "Checking UK shop prices for the best matches ("
+        + (i + 1) + " of " + toCheck.length + "): " + entry.displayName + "…";
+      return checkListEntryPrice(entry).then(function(){
+        if (seq === listSeq) renderListResults(false);
+        return delay(800);
+      });
+    });
+  });
+  chain.then(function(){
+    if (seq !== listSeq) return;
+    listChecking = false;
+    var priced = toCheck.filter(function(e){ return e.retail; }).length;
+    status.textContent = priced
+      ? "Shop prices found for " + priced + " of the " + toCheck.length
+        + " best matches. The rest can be checked one by one below."
+      : "No UK shop prices could be found for these — the picks above are on taste alone.";
+    renderListResults(true);
+  });
+}
+function setListPhoto(photo, append){
+  var preview = $("#wl-photo");
+  preview.innerHTML = '<img src="' + photo + '" alt="Photograph of the wine list">';
+  preview.classList.add("show");
+  $("#wl-status").textContent = "Reading the wine list…";
+  var seq = ++listSeq;
+  readLabelText(photo).then(function(text){
+    if (seq !== listSeq) return;
+    var box = $("#wl-text");
+    box.value = append && box.value.trim()
+      ? box.value.replace(/\s+$/, "") + "\n" + text
+      : text;
+    $("#btn-wl-page").hidden = false;
+    if (!text.trim()){
+      $("#wl-status").textContent = "Nothing could be read from that photo — "
+        + "try again in better light, or type the list in the box.";
+      return;
+    }
+    analyseWineList();
+  }).catch(function(){
+    if (seq === listSeq)
+      $("#wl-status").textContent = "The list reader could not load — "
+        + "check the connection, or type the list in the box below.";
+  });
+}
+function resetWineList(){
+  listSeq++;
+  listEntries = []; listChecking = false;
+  $("#wl-text").value = "";
+  $("#wl-results").innerHTML = "";
+  $("#wl-status").textContent = "";
+  var preview = $("#wl-photo");
+  preview.innerHTML = ""; preview.classList.remove("show");
+  $("#btn-wl-page").hidden = true;
+}
+$("#btn-winelist").addEventListener("click", function(){
+  if (!ensureReady()) return;
+  resetWineList();
+  openOv("ov-winelist");
+});
+$("#btn-wl-camera").addEventListener("click", function(){
+  pickPhoto("camera", function(d){ setListPhoto(d, false); },
+    { max: 1800, quality: 0.82 });
+});
+$("#btn-wl-library").addEventListener("click", function(){
+  pickPhoto("library", function(d){ setListPhoto(d, false); },
+    { max: 1800, quality: 0.82 });
+});
+$("#btn-wl-page").addEventListener("click", function(){
+  openPhotoChooser("Add another page", function(d){ setListPhoto(d, true); },
+    { max: 1800, quality: 0.82 });
+});
+$("#btn-wl-analyse").addEventListener("click", function(){
+  if (!$("#wl-text").value.trim()){
+    toast("Photograph the list first, or type it in the box.");
+    return;
+  }
+  analyseWineList();
+});
+
 /* Wines with no photo and no bottle image get one pulled in quietly on
    opening (image search only, a few at a time), so an image no longer
    depends on remembering to tap Refresh — and a wine whose lookup
@@ -4655,6 +5887,7 @@ function renderFeatures(){
   renderValue();
   renderWatch();
   renderRecommendations();
+  renderTimeline();
   /* If tonight's pick has been drunk or removed, clear the stale card. */
   if (tonightPickId){
     var w = byId(tonightPickId);
