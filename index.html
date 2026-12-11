@@ -92,6 +92,7 @@
     display:flex;align-items:center;justify-content:center;min-height:128px;align-self:stretch;
   }
   .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .thumb img.official{object-fit:contain;background:#f4eee3;padding:6px}
   .thumb .bottle{padding:8px 0}
   .card .body{flex:1;min-width:0;display:flex;flex-direction:column}
   .card h3{font-family:var(--serif);font-weight:600;font-size:1.28rem;line-height:1.2;margin:2px 0 5px}
@@ -153,6 +154,7 @@
     display:flex;align-items:center;justify-content:center;
   }
   .photo-preview img{width:100%;height:100%;object-fit:cover}
+  .photo-preview img.official{object-fit:contain;background:#f4eee3;padding:4px}
   .sheet .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
   .sheet .row .btn{flex:1}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px}
@@ -188,6 +190,12 @@
   .source-link{color:var(--gold-bright);font-size:.88rem;text-decoration:none;white-space:nowrap}
   .source-link:hover{text-decoration:underline}
   .checked{color:var(--faint);font-size:.86rem;margin-top:10px}
+  .official-figure{display:flex;gap:14px;align-items:center;margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+  .official-figure img{width:84px;height:112px;object-fit:contain;background:#f4eee3;border-radius:10px;flex:none;padding:4px}
+  .official-figure figcaption{color:var(--dim);font-size:.92rem;min-width:0}
+  .official-figure strong{color:var(--text);display:block;font-family:var(--serif);font-size:1.08rem;margin-bottom:3px;font-weight:600}
+  .detail-source{color:var(--faint);font-size:.88rem;margin:8px 0 0}
+  @media(max-width:420px){.official-figure img{width:70px;height:96px}}
 
   /* Detail */
   .detail-top{display:flex;gap:16px}
@@ -246,7 +254,7 @@
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg>
       Scan in the shop
     </button>
-    <p class="shop-note">Check a wine before you buy — its details, scores and reviews are pulled in automatically, with nothing added unless you choose to.</p>
+    <p class="shop-note">Check a wine before you buy — its details, scores, reviews and official bottle image are pulled in automatically, with nothing added unless you choose to.</p>
   </section>
 
   <div class="search">
@@ -265,7 +273,7 @@
 
   <section class="panel" aria-labelledby="backup-h">
     <h2 id="backup-h">Backup</h2>
-    <p>Your wines, photos and tasting notes save on this device. Export a backup now and then — it's the way to move your cellar to a new phone or restore it.</p>
+    <p>Your wines, photos, official bottle images and tasting notes save on this device. Export a backup now and then — it's the way to move your cellar to a new phone or restore it.</p>
     <div class="row">
       <button class="btn primary" id="btn-export" type="button">Export backup</button>
       <button class="btn" id="btn-import" type="button">Import backup</button>
@@ -287,14 +295,15 @@
         <div class="photo-btns">
           <button class="btn small" type="button" id="btn-photo-camera">Take photo</button>
           <button class="btn small" type="button" id="btn-photo-library">Camera roll</button>
-          <button class="btn small danger" type="button" id="btn-photo-remove" hidden>Remove</button>
+          <button class="btn small danger" type="button" id="btn-photo-remove" hidden>Remove photo</button>
+          <button class="btn small danger" type="button" id="btn-official-remove" hidden>Remove official image</button>
         </div>
-        <p class="muted" style="margin:8px 0 0;font-size:.9rem">A label photo makes the bottle easy to spot later. It is saved with the wine on this device only.</p>
+        <p class="muted" style="margin:8px 0 0;font-size:.9rem" id="form-photo-note">A label photo makes the bottle easy to spot later. Auto-fill can also pull in the official bottle image; both save on this device only.</p>
       </div>
     </div>
     <section class="lookup-panel" aria-labelledby="form-lookup-h">
       <div class="lookup-head">
-        <h3 id="form-lookup-h">Details, scores &amp; reviews</h3>
+        <h3 id="form-lookup-h">Details, scores, reviews &amp; image</h3>
         <button class="btn small" type="button" id="btn-form-lookup">Auto-fill from the web</button>
       </div>
       <p class="lookup-status" id="form-lookup-status" role="status"></p>
@@ -339,7 +348,7 @@
           <button class="btn small" type="button" id="btn-shop-library">Camera roll</button>
           <button class="btn small" type="button" id="btn-ocr" hidden>Read label text</button>
         </div>
-        <p class="muted" style="margin:8px 0 0;font-size:.9rem">The label is read automatically, then the wine is looked up online. Nothing is added to your cellar or wishlist unless you tap one of the buttons below.</p>
+        <p class="muted" style="margin:8px 0 0;font-size:.9rem">The label is read automatically, then the wine and its official bottle image are looked up online. Nothing is added to your cellar or wishlist unless you tap one of the buttons below.</p>
       </div>
     </div>
     <div class="ocr-box" id="ocr-box">
@@ -355,7 +364,7 @@
     </form>
     <section class="lookup-panel" aria-labelledby="shop-lookup-h" style="margin-top:14px">
       <div class="lookup-head">
-        <h3 id="shop-lookup-h">Details, scores &amp; reviews</h3>
+        <h3 id="shop-lookup-h">Details, scores, reviews &amp; image</h3>
         <button class="btn small" type="button" id="btn-shop-lookup">Look it up</button>
       </div>
       <p class="lookup-status" id="shop-lookup-status" role="status"></p>
@@ -513,6 +522,7 @@ function seed(){
     id: uid(), name: "Reserva Estate Malbec", producer: "Errazuriz", vintage: "2024",
     region: "Aconcagua Valley", country: "Chile", style: "Red", grapes: "Malbec",
     qty: 1, price: "", boughtFrom: "", list: "cellar", notes: "", photo: null,
+    officialPhoto: null, officialSource: null, officialSourceUrl: null, officialLabel: null,
     facts: [
       {label:"Grape blend", value:"Malbec 85.4% · Mourvèdre 13.7% · Syrah 0.6% · Tintorera 0.4%"},
       {label:"Region", value:"Aconcagua Valley, Chile"},
@@ -613,17 +623,41 @@ function sanitizeFindings(findings){
       text: f.text == null ? null : String(f.text).slice(0, 600) };
   });
 }
+function sanitizeOfficial(w){
+  w.officialPhoto = safePhoto(w.officialPhoto);
+  if (!w.officialPhoto){
+    w.officialSource = null; w.officialSourceUrl = null; w.officialLabel = null;
+    return;
+  }
+  w.officialSource = typeof w.officialSource === "string" ? w.officialSource.slice(0, 80) : null;
+  w.officialSourceUrl = safeUrl(w.officialSourceUrl);
+  w.officialLabel = w.officialLabel === "Official image" ? "Official image" : "Bottle image";
+}
 function thumbHTML(w){
   var photo = safePhoto(w.photo);
-  if (photo) return '<img src="'+photo+'" data-style="'+esc(w.style||"Red")+'" alt="Label photo of '+esc(w.name)+'">';
+  if (photo) return '<img src="'+photo+'" data-kind="own" data-style="'+esc(w.style||"Red")+'" alt="Label photo of '+esc(w.name)+'">';
+  var official = safePhoto(w.officialPhoto);
+  if (official) return '<img class="official" src="'+official+'" data-kind="official" data-style="'+esc(w.style||"Red")+'" alt="'+esc(w.officialLabel || "Bottle image")+' of '+esc(w.name)+'">';
   return bottleSVG(w.style);
 }
 /* If a saved photo can't be displayed by this browser, show the bottle
    illustration in its place instead of a broken-image gap. The photo data
    itself is kept, so it can still show on a device that supports it. */
-function attachThumbFallbacks(root){
-  $$(".thumb img", root).forEach(function(img){
+function attachThumbFallbacks(root, wineList){
+  var list = Array.isArray(wineList) ? wineList : (wineList ? [wineList] : []);
+  $$(".thumb img", root).forEach(function(img, i){
+    var w = list[i] || null;
     var fallback = function(){
+      /* Own photo unreadable here: fall back to the official image before
+         giving up and showing the illustration. The saved data is kept. */
+      var official = w && safePhoto(w.officialPhoto);
+      if (img.getAttribute("data-kind") === "own" && official){
+        img.setAttribute("data-kind", "official");
+        img.className = "official";
+        img.alt = (w.officialLabel || "Bottle image") + " of " + w.name;
+        img.src = official;
+        return;
+      }
       if (img.parentNode) img.parentNode.innerHTML = bottleSVG(img.getAttribute("data-style"));
     };
     img.addEventListener("error", fallback);
@@ -696,7 +730,7 @@ function render(){
       + (w.grapes ? '<div>'+esc(w.grapes)+'</div>' : '')
       + '</span><span class="badges">'+badges+'</span></span></div>';
   }).join("");
-  attachThumbFallbacks(grid);
+  attachThumbFallbacks(grid, list);
   $$("[data-open]", grid).forEach(function(el){
     el.addEventListener("click", function(){ openDetail(el.getAttribute("data-open")); });
     el.addEventListener("keydown", function(e){
@@ -815,7 +849,7 @@ function shrinkImage(src, w, h, max, quality){
   c.width = Math.max(1, Math.round(w*scale));
   c.height = Math.max(1, Math.round(h*scale));
   var ctx = c.getContext("2d");
-  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = "#f4eee3"; ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(src, 0, 0, c.width, c.height);
   var out = c.toDataURL("image/jpeg", quality);
   if (!safePhoto(out) || out.length < 200) throw new Error("encode failed");
@@ -1429,6 +1463,325 @@ function extractDetails(results, identity){
   }
   return { fields: fields, facts: facts.slice(0, 8) };
 }
+/* ---------- official bottle image ----------
+   The same search results are mined for a bottle shot: producer pages
+   first, then retailer/importer product pages. Candidate images are
+   scored on the wine's name, grape and vintage in their alt text and
+   file name; logos, banners, lifestyle shots and other grapes are
+   rejected. The winning image is downloaded (through a public image
+   proxy when the source blocks direct fetching, as most do), checked
+   for size and shape, shrunk, and saved with the wine on this device —
+   so it keeps showing even if the source site later moves it. Its
+   source is credited and linked wherever it appears. */
+var BOTTLE_HOSTS = ["vivino.com","wine.com","majestic.co.uk","tesco.com",
+  "sainsburys.co.uk","waitrosecellar.com","waitrose.com","laithwaites.co.uk",
+  "virginwines.co.uk","nakedwines.com","bbr.com","thewinesociety.com",
+  "hatchmansfield.com","wine-searcher.com","cellartracker.com",
+  "totalwine.com","klwines.com","millesima.co.uk","laywheeler.com",
+  "jeroboams.co.uk","marksandspencer.com","asda.com","morrisons.com",
+  "aldi.co.uk","lidl.co.uk","coop.co.uk","winedirect.co.uk","vinvm.co.uk",
+  "threepillarswine.co.uk","decanter.com","tastingbook.com"];
+function hostOf(url){
+  try { return new URL(url).hostname.replace(/^www\./,"").toLowerCase(); }
+  catch(e){ return ""; }
+}
+function isProducerHost(url, identity){
+  var host = hostOf(url).replace(/[^a-z0-9]/g,"");
+  if (!host) return false;
+  var generic = {domaine:1,chateau:1,bodega:1,bodegas:1,vina:1,quinta:1,
+    tenuta:1,cantina:1,weingut:1,winery:1,wines:1,wine:1,estate:1,clos:1,mas:1};
+  return tokens(identity.producer).some(function(t){
+    return t.length >= 4 && !generic[t] && host.indexOf(t) !== -1;
+  });
+}
+function candidatePageScore(r, identity){
+  var score = relevance(r, identity);
+  if (score < 0) return -1;
+  var host = hostOf(r.url);
+  if (/youtube\.|facebook\.|instagram\.|pinterest\.|reddit\.|twitter\.|x\.com|wikipedia\./.test(host))
+    return -1;
+  if (/\.pdf($|\?)/i.test(r.url)) return -1;
+  if (isProducerHost(r.url, identity)) score += 60;
+  else if (BOTTLE_HOSTS.some(function(h){ return host === h || host.slice(-h.length-1) === "."+h; }))
+    score += 35;
+  var path = "";
+  try { path = fold(decodeURIComponent(new URL(r.url).pathname)); } catch(e){ path = fold(r.url); }
+  tokens(identity.name).forEach(function(t){ if (hasPhrase(path, t)) score += 4; });
+  if (/\b(product|products|wine|wines|shop|buy|bottle)\b/.test(path)) score += 8;
+  if (/\b(range|category|collection|collections|catalogue|catalog)\b/.test(path)) score -= 8;
+  if (/\b(blog|news|article|articles|review|reviews|story|stories|journal)\b/.test(path)) score -= 12;
+  return score;
+}
+function unwrapImageUrl(url, pageUrl){
+  try {
+    var u = new URL(String(url||"").trim(), pageUrl);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    /* Next.js image optimiser and weserv wrap the real file; unwrap so the
+       download routes fetch the original, not another proxy's copy. */
+    if (/\/_next\/image$/.test(u.pathname) && u.searchParams.get("url"))
+      return unwrapImageUrl(u.searchParams.get("url"), u.href);
+    if (u.hostname === "images.weserv.nl" && u.searchParams.get("url")){
+      var inner = u.searchParams.get("url");
+      if (/^ssl:/.test(inner)) inner = "https://" + inner.slice(4);
+      else if (!/^https?:\/\//.test(inner)) inner = "https://" + inner;
+      return unwrapImageUrl(inner, pageUrl);
+    }
+    return u.href;
+  } catch(e){ return null; }
+}
+function imageCandidatesFromMarkdown(md, page){
+  var out = [], re = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)/g, m;
+  while ((m = re.exec(String(md||""))) !== null){
+    var url = unwrapImageUrl(m[2], page.url);
+    if (!url) continue;
+    out.push({ url: url, alt: cleanText(m[1].replace(/^Image \d+:\s*/i,"")),
+      kind: "page", page: page });
+  }
+  return out;
+}
+function srcsetBest(srcset){
+  var best = null, bestW = -1;
+  String(srcset||"").split(",").forEach(function(part){
+    var bits = part.trim().split(/\s+/);
+    if (!bits[0]) return;
+    var w = 0, wm = (bits[1]||"").match(/^(\d+)w$/);
+    if (wm) w = +wm[1];
+    if (w >= bestW){ bestW = w; best = bits[0]; }
+  });
+  return best;
+}
+function imageCandidatesFromHtml(htmlText, page){
+  var out = [];
+  function push(rawUrl, alt, kind){
+    var url = unwrapImageUrl(rawUrl, page.url);
+    if (url) out.push({ url: url, alt: cleanText(alt||""), kind: kind, page: page });
+  }
+  try {
+    var doc = new DOMParser().parseFromString(htmlText, "text/html");
+    $$('meta[property="og:image"],meta[property="og:image:secure_url"],meta[name="twitter:image"],meta[name="twitter:image:src"]', doc)
+      .forEach(function(el){ push(el.getAttribute("content"), "", "og"); });
+    $$('link[rel="image_src"]', doc).forEach(function(el){ push(el.getAttribute("href"), "", "og"); });
+    $$('script[type="application/ld+json"]', doc).forEach(function(el){
+      try {
+        var data = JSON.parse(el.textContent);
+        (function walk(node, depth){
+          if (!node || depth > 6) return;
+          if (Array.isArray(node)){ node.forEach(function(n){ walk(n, depth+1); }); return; }
+          if (typeof node === "object"){
+            if (node.image){
+              var imgs = Array.isArray(node.image) ? node.image : [node.image];
+              imgs.forEach(function(im){
+                push(typeof im === "string" ? im : (im && (im.url || im.contentUrl)),
+                  node.name || "", "jsonld");
+              });
+            }
+            Object.keys(node).forEach(function(k){ if (k !== "image") walk(node[k], depth+1); });
+          }
+        })(data, 0);
+      } catch(e){}
+    });
+    $$("img", doc).forEach(function(img){
+      var src = img.getAttribute("src") || img.getAttribute("data-src") ||
+        img.getAttribute("data-lazy-src") || srcsetBest(img.getAttribute("srcset"));
+      var alt = [img.getAttribute("alt"), img.getAttribute("title"),
+        img.getAttribute("class"), img.getAttribute("id")].filter(Boolean).join(" ");
+      push(src, alt, "page");
+    });
+    $$("source[srcset]", doc).forEach(function(el){
+      push(srcsetBest(el.getAttribute("srcset")), "", "page");
+    });
+  } catch(e){}
+  return out;
+}
+function yearsInImageText(text, isUrl){
+  var years = [], re = /(19|20)\d{2}/g, m;
+  while ((m = re.exec(String(text||""))) !== null){
+    /* Upload-date folders (/2026/09/…) are not a vintage. */
+    if (isUrl && text.charAt(m.index-1) === "/" && text.charAt(m.index+4) === "/") continue;
+    years.push(m[0]);
+  }
+  return years;
+}
+function scoreImageCandidate(c, identity){
+  var urlText = c.url;
+  try {
+    var parsed = new URL(c.url);
+    urlText = decodeURIComponent(parsed.pathname + parsed.search);
+  } catch(e){ try { urlText = decodeURIComponent(c.url); } catch(e2){} }
+  var altFold = fold(c.alt), urlFold = fold(urlText);
+  var hay = altFold + " " + urlFold;
+  if (/\.(svg|ico)($|\?)/i.test(c.url)) return -1;
+  if (/\b(logo|icon|icons|sprite|flag|avatar|placeholder|blank|pixel|tracking|favicon|badge|seal|certificate)\b/.test(hay))
+    return -1;
+  var knownGrapes = grapesInText((identity.grapes||"") + " " + identity.name);
+  if (knownGrapes.length){
+    var imgGrapes = grapesInText(c.alt + " " + urlText.replace(/[-_/]+/g," "));
+    var foreign = imgGrapes.filter(function(g){ return knownGrapes.indexOf(g) === -1; });
+    if (foreign.length && !imgGrapes.some(function(g){ return knownGrapes.indexOf(g) !== -1; }))
+      return -1;
+  }
+  if (hasPhrase(altFold, "gran reserva") && !hasPhrase(fold(identity.name), "gran"))
+    return -1;
+  if (/pavillon rouge|second wine|petit mouton|carruades|alter ego|les forts de latour/.test(altFold) &&
+      !/pavillon|second|petit|carruades|alter ego|forts/i.test(identity.name))
+    return -1;
+  var nameTokens = tokens(identity.name);
+  var altHits = nameTokens.filter(function(t){ return hasPhrase(altFold, t); }).length;
+  var urlHits = nameTokens.filter(function(t){ return hasPhrase(urlFold, t); }).length;
+  var bottleWord = /\b(bottle|packshot|product|front label|label)\b/.test(hay);
+  /* No identity evidence at all (a generic vineyard photo on the producer
+     page, say) is not this wine's bottle, however official the page is. */
+  if (!altHits && !urlHits && c.kind === "page" && !bottleWord) return -1;
+  var score = Math.min(30, (c.pageScore || 0) * 0.5);
+  if (isProducerHost(c.page.url, identity)) score += 18;
+  if (tokens(identity.producer).some(function(t){ return hasPhrase(hay, t); })) score += 14;
+  score += altHits * 14 + urlHits * 8;
+  if (knownGrapes.some(function(g){ return hasPhrase(hay, g); })) score += 16;
+  if (bottleWord) score += 14;
+  if (c.kind === "og") score += 22;
+  if (c.kind === "jsonld") score += 28;
+  if (identity.vintage){
+    var altYears = yearsInImageText(c.alt, false);
+    var urlYears = yearsInImageText(urlText, true);
+    if (altYears.indexOf(String(identity.vintage)) !== -1 ||
+        urlYears.indexOf(String(identity.vintage)) !== -1) score += 18;
+    else if (altYears.length) score -= 28;
+    else if (urlYears.length) score -= 12;
+  }
+  var dim = urlText.match(/(\d{2,4})x(\d{2,4})/);
+  if (dim){
+    var dw = +dim[1], dh = +dim[2];
+    if (dh > dw * 1.3) score += 16;
+    else if (dw > dh * 1.5) score -= 40;
+    else score += 6;
+    if (Math.max(dw, dh) < 250) score -= 18;
+    else if (Math.max(dw, dh) >= 500) score += 8;
+  } else {
+    var wm = urlText.match(/[?&](?:w|width)=(\d{2,4})/i);
+    if (wm){
+      if (+wm[1] < 250) score -= 18;
+      else if (+wm[1] >= 500) score += 8;
+    }
+  }
+  if (/\b(banner|lifestyle|vineyard|people|dinner|cellar tour)\b/.test(hay))
+    return -1;
+  if (/\b(hero|winery|food|glass|glasses|barrel)\b/.test(hay))
+    score -= 30;
+  if (/\.(jpe?g|png|webp)($|\?)/i.test(c.url)) score += 4;
+  return score;
+}
+function fetchBlob(url, timeoutMs){
+  var ctl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ ctl.abort(); }, timeoutMs || 16000) : null;
+  return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function(r){
+    if (timer) clearTimeout(timer);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.blob();
+  }, function(e){ if (timer) clearTimeout(timer); throw e; });
+}
+function blobToBottlePhoto(blob){
+  return new Promise(function(resolve, reject){
+    if (!blob || blob.size < 6000 || blob.size > 9000000){ reject(new Error("size")); return; }
+    if (blob.type && blob.type.indexOf("image/") !== 0){ reject(new Error("type")); return; }
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function(){
+      var w = img.naturalWidth, h = img.naturalHeight;
+      try {
+        /* A bottle shot is portrait or square and big enough to read;
+           wide banners and thumbnails are not it, whatever the page said. */
+        if (w < 180 || h < 180 || w / h > 1.5 || h / w > 4.5) throw new Error("shape");
+        var out = shrinkImage(img, w, h, 900, 0.82);
+        URL.revokeObjectURL(url);
+        resolve(out);
+      } catch(e){ URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("decode")); };
+    img.src = url;
+  });
+}
+function downloadBottleImage(candidate){
+  var routes = [
+    "https://images.weserv.nl/?url=" + encodeURIComponent(candidate.url) +
+      "&w=900&bg=white&output=jpg",
+    "https://proxy.cors.dev/" + candidate.url,
+    candidate.url
+  ];
+  var attempt = function(i){
+    if (i >= routes.length) return Promise.reject(new Error("no route"));
+    return fetchBlob(routes[i], 16000).then(blobToBottlePhoto)
+      .catch(function(){ return attempt(i + 1); });
+  };
+  return attempt(0);
+}
+function collectImageCandidates(results, identity, triedPages){
+  var pages = results.map(function(r){
+    return { r: r, score: candidatePageScore(r, identity) };
+  }).filter(function(x){ return x.score >= 0 && !triedPages[x.r.url]; })
+    .sort(function(a,b){ return b.score - a.score; }).slice(0, 4);
+  pages.forEach(function(x){ triedPages[x.r.url] = 1; });
+  var found = {}, list = [];
+  function addAll(cands, pageScore){
+    (cands || []).forEach(function(c){
+      c.pageScore = pageScore;
+      c.score = scoreImageCandidate(c, identity);
+      if (c.score < 45) return;
+      if (!found[c.url] || c.score > found[c.url].score){
+        if (!found[c.url]) list.push(c);
+        else list[list.indexOf(found[c.url])] = c;
+        found[c.url] = c;
+      }
+    });
+  }
+  function bestScore(){
+    return list.reduce(function(a,c){ return Math.max(a, c.score); }, 0);
+  }
+  var chain = Promise.resolve();
+  pages.forEach(function(x){
+    chain = chain.then(function(){
+      if (bestScore() >= 80) return null;
+      return fetchText("https://r.jina.ai/" + x.r.url, 18000)
+        .then(function(md){ addAll(imageCandidatesFromMarkdown(md, x.r), x.score); })
+        .catch(function(){});
+    });
+  });
+  return chain.then(function(){
+    /* Markdown strips og:image and some galleries; if nothing convincing
+       turned up, read the raw HTML of the two best pages instead. */
+    if (bestScore() >= 55 || !pages.length) return list;
+    var rawChain = Promise.resolve();
+    pages.slice(0, 2).forEach(function(x){
+      rawChain = rawChain.then(function(){
+        if (bestScore() >= 55) return null;
+        return fetchText("https://proxy.cors.dev/" + x.r.url, 16000)
+          .then(function(html){ addAll(imageCandidatesFromHtml(html, x.r), x.score); })
+          .catch(function(){});
+      });
+    });
+    return rawChain.then(function(){ return list; });
+  }).then(function(){
+    return list.sort(function(a,b){ return b.score - a.score; });
+  });
+}
+function findOfficialImage(results, identity, triedPages){
+  return collectImageCandidates(results, identity, triedPages).then(function(cands){
+    var attempt = function(i){
+      if (i >= Math.min(5, cands.length)) return Promise.resolve(null);
+      var c = cands[i];
+      return downloadBottleImage(c).then(function(photo){
+        return {
+          officialPhoto: photo,
+          officialSource: sourceName(c.page.url),
+          officialSourceUrl: c.page.url,
+          officialLabel: isProducerHost(c.page.url, identity)
+            ? "Official image" : "Bottle image"
+        };
+      }).catch(function(){ return attempt(i + 1); });
+    };
+    return attempt(0);
+  }).catch(function(){ return null; });
+}
+
 var lookupCache = {};
 function identityKey(id){
   return fold([id.producer, id.name, id.vintage].join(" "));
@@ -1448,30 +1801,61 @@ function lookupWine(identity){
       if (r.url && !seenUrl[r.url]){ seenUrl[r.url] = 1; all.push(r); }
     });
   }
+  function relevantResults(){
+    return all.map(function(r){
+      return { r: r, score: relevance(r, identity) };
+    }).filter(function(x){ return x.score >= 0; })
+      .sort(function(a,b){ return b.score - a.score; })
+      .map(function(x){ return x.r; });
+  }
   return searchWeb(queries[0]).then(function(r1){
     collect(r1);
     return new Promise(function(res){ setTimeout(res, 800); });
   }).then(function(){
     return searchWeb(queries[1]).then(collect).catch(function(){});
   }).then(function(){
-    var relevant = all.map(function(r){
-      return { r: r, score: relevance(r, identity) };
-    }).filter(function(x){ return x.score >= 0; })
-      .sort(function(a,b){ return b.score - a.score; })
-      .map(function(x){ return x.r; });
+    var triedPages = {};
+    return findOfficialImage(relevantResults(), identity, triedPages)
+      .then(function(official){
+        if (official) return official;
+        /* No bottle shot on the pages the detail searches found: one
+           shopping-flavoured search, which surfaces product pages. */
+        return searchWeb(baseNoVintage + " wine buy bottle").then(function(r3){
+          collect(r3);
+          return findOfficialImage(relevantResults(), identity, triedPages);
+        }).catch(function(){ return null; });
+      });
+  }).then(function(official){
+    var relevant = relevantResults();
     var details = extractDetails(relevant, identity);
     var findings = extractFindings(relevant, identity);
     var out = {
       fields: details.fields, facts: details.facts, findings: findings,
+      officialPhoto: official ? official.officialPhoto : null,
+      officialSource: official ? official.officialSource : null,
+      officialSourceUrl: official ? official.officialSourceUrl : null,
+      officialLabel: official ? official.officialLabel : null,
       lookupAt: todayISO(), resultCount: relevant.length
     };
-    if (relevant.length) lookupCache[key] = out;
+    if (relevant.length || official) lookupCache[key] = out;
     return out;
   });
 }
 function pulledHTML(lookup){
   if (!lookup) return "";
   var html = "";
+  var official = safePhoto(lookup.officialPhoto);
+  if (official){
+    var ourl = safeUrl(lookup.officialSourceUrl);
+    var label = lookup.officialLabel === "Official image" ? "Official image" : "Bottle image";
+    html += '<figure class="official-figure"><img src="' + official + '" alt="' + esc(label) + ' of this wine">'
+      + "<figcaption><strong>" + esc(label) + "</strong>"
+      + (ourl
+          ? 'Pulled from <a class="source-link" target="_blank" rel="noopener" href="' + esc(ourl) + '">'
+            + esc(lookup.officialSource || sourceName(ourl)) + " ↗</a> and saved with the wine on this device."
+          : "Saved with the wine on this device.")
+      + "</figcaption></figure>";
+  }
   if (lookup.facts && lookup.facts.length){
     html += "<h4>Wine details</h4><dl>" + lookup.facts.map(function(f){
       var url = safeUrl(f.sourceUrl);
@@ -1506,11 +1890,15 @@ function lookupSummary(lookup){
   if (facts) parts.push(facts + (facts === 1 ? " detail" : " details"));
   if (ratings) parts.push(ratings + (ratings === 1 ? " score" : " scores"));
   if (notes) parts.push(notes + (notes === 1 ? " tasting note" : " tasting notes"));
+  if (lookup.officialPhoto)
+    parts.push(lookup.officialLabel === "Official image"
+      ? "the official bottle image" : "a bottle image");
   return parts.join(", ");
 }
 
 /* ---------- add / edit form ---------- */
 var formState = { id:null, list:"cellar", photo:null, facts:[], findings:[],
+  officialPhoto:null, officialSource:null, officialSourceUrl:null, officialLabel:null,
   lookupAt:null, lookupKey:"", styleAuto:true, lookupSeq:0 };
 function setFormList(list){
   formState.list = list;
@@ -1519,18 +1907,26 @@ function setFormList(list){
 }
 $("#seg-cellar").addEventListener("click", function(){ setFormList("cellar"); });
 $("#seg-wishlist").addEventListener("click", function(){ setFormList("wishlist"); });
-function paintPreview(el, photo, style){
-  var key = photo ? photo.length + ":" + photo.slice(-40) : "bottle:" + style;
+function paintPreview(el, photo, style, isOfficial, fallbackPhoto){
+  var key = photo ? (isOfficial ? "official:" : "own:") + photo.length + ":" + photo.slice(-40)
+    : "bottle:" + style;
   if (el._paintedKey === key) return;
   el._paintedKey = key;
   el.innerHTML = photo
-    ? '<img src="'+photo+'" alt="Label photo">'
+    ? '<img' + (isOfficial ? ' class="official"' : '') + ' src="'+photo+'" alt="'
+      + (isOfficial ? "Official bottle image" : "Label photo") + '">'
     : bottleSVG(style);
   var img = el.querySelector("img");
   if (img){
     var fallback = function(){
+      if (fallbackPhoto && img.getAttribute("src") !== fallbackPhoto){
+        el._paintedKey = null;
+        paintPreview(el, fallbackPhoto, style, true, null);
+        return;
+      }
       el.innerHTML = bottleSVG(style);
-      toast("That photo can't be displayed here — try taking a new one.");
+      if (!isOfficial)
+        toast("That photo can't be displayed here — try taking a new one.");
     };
     img.addEventListener("error", fallback);
     if (img.complete && img.naturalWidth === 0) fallback();
@@ -1538,8 +1934,20 @@ function paintPreview(el, photo, style){
 }
 function paintFormPhoto(){
   var photo = safePhoto(formState.photo);
-  paintPreview($("#form-photo"), photo, $("#wine-form").elements.style.value);
+  var official = safePhoto(formState.officialPhoto);
+  paintPreview($("#form-photo"), photo || official,
+    $("#wine-form").elements.style.value, !photo && !!official,
+    photo ? official : null);
   $("#btn-photo-remove").hidden = !photo;
+  $("#btn-official-remove").hidden = !official;
+  $("#form-photo-note").textContent = photo && official
+    ? "Your label photo shows on the card; the official bottle image is saved too and appears on the wine's page."
+    : official
+    ? "Showing the " + (formState.officialLabel === "Official image"
+        ? "official bottle image" : "bottle image")
+      + (formState.officialSource ? " from " + formState.officialSource : "")
+      + " — it saves with the wine and shows on its card. Add your own label photo any time."
+    : "A label photo makes the bottle easy to spot later. Auto-fill can also pull in the official bottle image; both save on this device only.";
 }
 function setFormPhoto(d){
   formState.photo = d; paintFormPhoto();
@@ -1571,6 +1979,11 @@ function setFormPhoto(d){
 $("#btn-photo-camera").addEventListener("click", function(){ pickPhoto("camera", setFormPhoto); });
 $("#btn-photo-library").addEventListener("click", function(){ pickPhoto("library", setFormPhoto); });
 $("#btn-photo-remove").addEventListener("click", function(){ formState.photo = null; paintFormPhoto(); });
+$("#btn-official-remove").addEventListener("click", function(){
+  formState.officialPhoto = null; formState.officialSource = null;
+  formState.officialSourceUrl = null; formState.officialLabel = null;
+  paintFormPhoto(); paintFormPulled();
+});
 $("#wine-form").elements.style.addEventListener("change", function(){
   formState.styleAuto = false; paintFormPhoto();
 });
@@ -1584,7 +1997,9 @@ function formIdentity(){
 }
 function paintFormPulled(status){
   $("#form-pulled").innerHTML = pulledHTML({
-    facts: formState.facts, findings: formState.findings, lookupAt: formState.lookupAt
+    facts: formState.facts, findings: formState.findings, lookupAt: formState.lookupAt,
+    officialPhoto: formState.officialPhoto, officialSource: formState.officialSource,
+    officialSourceUrl: formState.officialSourceUrl, officialLabel: formState.officialLabel
   });
   if (status != null) $("#form-lookup-status").textContent = status;
 }
@@ -1596,13 +2011,25 @@ function applyLookupToForm(lookup, identity){
   if (fields.style && formState.styleAuto){
     f.elements.style.value = fields.style; paintFormPhoto();
   }
-  formState.facts = lookup.facts || [];
-  formState.findings = lookup.findings || [];
+  if ((lookup.facts && lookup.facts.length) || !formState.facts.length)
+    formState.facts = lookup.facts || [];
+  if ((lookup.findings && lookup.findings.length) || !formState.findings.length)
+    formState.findings = lookup.findings || [];
+  if (lookup.officialPhoto){
+    formState.officialPhoto = lookup.officialPhoto;
+    formState.officialSource = lookup.officialSource || null;
+    formState.officialSourceUrl = lookup.officialSourceUrl || null;
+    formState.officialLabel = lookup.officialLabel || "Bottle image";
+    paintFormPhoto();
+  }
   formState.lookupAt = lookup.lookupAt || todayISO();
   formState.lookupKey = identityKey(identity);
   var summary = lookupSummary(lookup);
+  var noImage = !lookup.officialPhoto && !formState.officialPhoto
+    ? " No official bottle image was found for this one — your own label photo will do the job."
+    : "";
   paintFormPulled(summary
-    ? "Pulled in " + summary + ". Check anything that looks wrong before saving."
+    ? "Pulled in " + summary + ". Check anything that looks wrong before saving." + noImage
     : "Nothing published found for this one yet — it may be a shop exclusive or a very new release. The details above are yours to fill in.");
 }
 function runFormLookup(){
@@ -1638,8 +2065,11 @@ $("#btn-form-lookup").addEventListener("click", runFormLookup);
     if (!formState.lookupKey) return;
     if (identityKey(formIdentity()) !== formState.lookupKey){
       formState.facts = []; formState.findings = []; formState.lookupAt = null;
+      formState.officialPhoto = null; formState.officialSource = null;
+      formState.officialSourceUrl = null; formState.officialLabel = null;
       formState.lookupKey = ""; formState.lookupSeq++;
-      paintFormPulled("Name changed — tap Auto-fill from the web to pull in this wine's details and reviews.");
+      paintFormPhoto();
+      paintFormPulled("Name changed — tap Auto-fill from the web to pull in this wine's details, reviews and official image.");
     }
   });
 });
@@ -1648,11 +2078,17 @@ function openForm(wine, preset){
   if (!ensureReady()) return;
   var f = $("#wine-form"); f.reset();
   formState = { id: wine ? wine.id : null, list: "cellar", photo: null, facts: [],
-    findings: [], lookupAt: null, lookupKey: "", styleAuto: !wine, lookupSeq: formState.lookupSeq + 1 };
+    findings: [], officialPhoto: null, officialSource: null, officialSourceUrl: null,
+    officialLabel: null, lookupAt: null, lookupKey: "", styleAuto: !wine,
+    lookupSeq: formState.lookupSeq + 1 };
   if (wine){
     ["name","producer","vintage","region","country","style","grapes","qty","price","boughtFrom","notes"]
       .forEach(function(k){ if (f.elements[k]) f.elements[k].value = wine[k]==null ? "" : wine[k]; });
     formState.photo = wine.photo || null;
+    formState.officialPhoto = wine.officialPhoto || null;
+    formState.officialSource = wine.officialSource || null;
+    formState.officialSourceUrl = wine.officialSourceUrl || null;
+    formState.officialLabel = wine.officialLabel || null;
     formState.facts = wine.facts || [];
     formState.findings = wine.findings || [];
     formState.lookupAt = wine.lookupAt || null;
@@ -1668,19 +2104,23 @@ function openForm(wine, preset){
       });
       if (preset.style) f.elements.style.value = preset.style;
       formState.photo = preset.photo || null;
+      formState.officialPhoto = preset.officialPhoto || null;
+      formState.officialSource = preset.officialSource || null;
+      formState.officialSourceUrl = preset.officialSourceUrl || null;
+      formState.officialLabel = preset.officialLabel || null;
       formState.facts = preset.facts || [];
       formState.findings = preset.findings || [];
       formState.lookupAt = preset.lookupAt || null;
-      if (preset.facts || preset.findings) formState.lookupKey = identityKey(preset);
+      if (preset.facts || preset.findings || preset.officialPhoto) formState.lookupKey = identityKey(preset);
       setFormList(preset.list || "cellar");
     } else setFormList("cellar");
     $("#form-title").textContent = "Add a wine";
     $("#form-save").textContent = "Save wine";
   }
   paintFormPhoto();
-  paintFormPulled(formState.facts.length || formState.findings.length
-    ? "Details and reviews pulled from the web are below. Auto-fill refreshes them."
-    : "Scanning reads the label for you. For a wine added by hand, type its name and producer, then tap Auto-fill.");
+  paintFormPulled(formState.facts.length || formState.findings.length || formState.officialPhoto
+    ? "Details, reviews and the bottle image pulled from the web are below. Auto-fill refreshes them."
+    : "Scanning reads the label for you. For a wine added by hand, type its name and producer, then tap Auto-fill — it pulls in the details, reviews and official bottle image.");
   openOv("ov-form");
 }
 $("#wine-form").addEventListener("submit", function(e){
@@ -1693,7 +2133,9 @@ $("#wine-form").addEventListener("submit", function(e){
     qty: Math.max(0, parseInt(v("qty"),10) || 0), price: v("price"),
     boughtFrom: v("boughtFrom"), notes: v("notes"),
     list: formState.list, photo: formState.photo, facts: formState.facts,
-    findings: formState.findings, lookupAt: formState.lookupAt
+    findings: formState.findings, lookupAt: formState.lookupAt,
+    officialPhoto: formState.officialPhoto, officialSource: formState.officialSource,
+    officialSourceUrl: formState.officialSourceUrl, officialLabel: formState.officialLabel
   };
   var saveBtn = $("#form-save");
   saveBtn.disabled = true; saveBtn.textContent = "Saving…";
@@ -1709,7 +2151,7 @@ $("#wine-form").addEventListener("submit", function(e){
     var w = byId(formState.id); Object.assign(w, data);
     save().then(function(ok){
       finish(ok, function(){
-        toast("Saved "+data.name+(data.photo ? ", photo included." : "."));
+        toast("Saved "+data.name+(data.photo || data.officialPhoto ? ", image included." : "."));
         if ($("#ov-detail").classList.contains("open")) openDetail(w.id, true);
       });
     });
@@ -1720,7 +2162,7 @@ $("#wine-form").addEventListener("submit", function(e){
       if (!ok) wines = wines.filter(function(x){ return x.id !== data.id; });
       finish(ok, function(){
         toast((data.list==="wishlist" ? "Added to your wishlist" : "Added to your cellar")
-          + (data.photo ? ", photo saved." : "."));
+          + (data.photo || data.officialPhoto ? ", image saved." : "."));
       });
     });
   }
@@ -1782,7 +2224,9 @@ function shopValues(){
 }
 function paintShop(){
   var photo = safePhoto(shopPhoto);
-  paintPreview($("#shop-photo"), photo, "Red");
+  var official = shopLookup ? safePhoto(shopLookup.officialPhoto) : null;
+  paintPreview($("#shop-photo"), photo || official, "Red",
+    !photo && !!official, photo ? official : null);
   $("#btn-ocr").hidden = !photo;
   var v = shopValues();
   $("#shop-lookup").innerHTML = lookupLinks(v.name, v.producer, v.vintage);
@@ -1819,9 +2263,11 @@ function runShopLookup(){
     if (seq !== shopSeq) return null;
     shopLookup = lookup;
     shopLookupKey = identityKey(identity);
+    paintShop();
     var summary = lookupSummary(lookup);
     paintShopPulled(summary
       ? "Pulled in " + summary + "."
+        + (lookup.officialPhoto ? "" : " No official bottle image was found for this one.")
       : "Nothing published found for this one yet — it may be a shop exclusive or a very new release.");
     return lookup;
   }).catch(function(){
@@ -1871,8 +2317,8 @@ $("#btn-shop-library").addEventListener("click", function(){ pickPhoto("library"
 $("#shop-form").addEventListener("input", function(){
   paintShop();
   if (shopLookupKey && identityKey(shopValues()) !== shopLookupKey){
-    shopLookup = null; shopLookupKey = ""; shopSeq++;
-    paintShopPulled("Name changed — tap Look it up to pull in this wine's details and reviews.");
+    shopLookup = null; shopLookupKey = ""; shopSeq++; paintShop();
+    paintShopPulled("Name changed — tap Look it up to pull in this wine's details, reviews and official image.");
   }
 });
 function shopAdd(list){
@@ -1888,7 +2334,11 @@ function shopAdd(list){
     style: shopParsed.style || fields.style || "",
     facts: shopLookup ? shopLookup.facts : [],
     findings: shopLookup ? shopLookup.findings : [],
-    lookupAt: shopLookup ? shopLookup.lookupAt : null
+    lookupAt: shopLookup ? shopLookup.lookupAt : null,
+    officialPhoto: shopLookup ? shopLookup.officialPhoto : null,
+    officialSource: shopLookup ? shopLookup.officialSource : null,
+    officialSourceUrl: shopLookup ? shopLookup.officialSourceUrl : null,
+    officialLabel: shopLookup ? shopLookup.officialLabel : null
   });
 }
 $("#shop-add-cellar").addEventListener("click", function(){ shopAdd("cellar"); });
@@ -1962,6 +2412,15 @@ function openDetail(id, keepOpen){
     + '</div>'
     + '<p class="muted" style="margin:10px 0 0">'+esc([w.producer,w.vintage].filter(Boolean).join(" · "))+'</p>'
     + '<p class="muted" style="margin:2px 0 0">'+esc([w.region,w.country].filter(Boolean).join(", "))+'</p>'
+    + (!safePhoto(w.photo) && safePhoto(w.officialPhoto)
+        ? '<p class="detail-source">' + esc(w.officialLabel || "Bottle image")
+          + (safeUrl(w.officialSourceUrl)
+              ? ' from <a class="source-link" target="_blank" rel="noopener" href="'
+                + esc(safeUrl(w.officialSourceUrl)) + '">'
+                + esc(w.officialSource || sourceName(w.officialSourceUrl)) + ' ↗</a>'
+              : '')
+          + '</p>'
+        : '')
     + '</div></div>';
 
   if (facts.length){
@@ -1976,16 +2435,24 @@ function openDetail(id, keepOpen){
     if (f.label === "Country" && w.country) return false;
     return true;
   });
-  html += '<h3 class="sec">Details, scores &amp; reviews</h3>'
+  var hasPulled = (w.facts && w.facts.length) || (w.findings && w.findings.length) ||
+    safePhoto(w.officialPhoto);
+  html += '<h3 class="sec">Details, scores, reviews &amp; image</h3>'
     + '<div class="pulled">' + pulledHTML({
-        facts: pulledFacts, findings: w.findings || [], lookupAt: w.lookupAt
+        facts: pulledFacts, findings: w.findings || [], lookupAt: w.lookupAt,
+        officialPhoto: safePhoto(w.photo) ? w.officialPhoto : null,
+        officialSource: w.officialSource, officialSourceUrl: w.officialSourceUrl,
+        officialLabel: w.officialLabel
       }) + '</div>'
-    + ((w.facts && w.facts.length) || (w.findings && w.findings.length) ? ''
+    + (hasPulled ? ''
         : '<p class="muted" style="margin:0 0 10px">Nothing pulled in yet for this wine.</p>')
     + '<p class="lookup-status" id="detail-lookup-status" role="status"></p>'
     + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="btn-refresh-lookup">'
-    + ((w.facts && w.facts.length) || (w.findings && w.findings.length)
-        ? 'Refresh details &amp; reviews' : 'Pull in details &amp; reviews')
+    + (hasPulled
+        ? (safePhoto(w.officialPhoto)
+            ? 'Refresh details, reviews &amp; image'
+            : 'Refresh details &amp; pull official image')
+        : 'Pull in details, reviews &amp; official image')
     + '</button></div>'
     + '<h3 class="sec">More on the web</h3><div class="lookup">'
     + lookupLinks(w.name, w.producer, w.vintage) + '</div>';
@@ -2012,7 +2479,7 @@ function openDetail(id, keepOpen){
     + '<button class="btn danger" type="button" id="btn-delete">Delete</button></div>';
 
   $("#detail-body").innerHTML = html;
-  attachThumbFallbacks($("#detail-body"));
+  attachThumbFallbacks($("#detail-body"), w);
   if (!keepOpen && !$("#ov-detail").classList.contains("open")) openOv("ov-detail");
 
   var qm = $("#qty-minus"), qp = $("#qty-plus");
@@ -2027,17 +2494,31 @@ function openDetail(id, keepOpen){
       [w.producer, w.name, w.vintage].filter(Boolean).join(" ") + "…";
     lookupWine(w).then(function(lookup){
       var summary = lookupSummary(lookup);
-      if (!summary && ((w.facts && w.facts.length) || (w.findings && w.findings.length))){
-        toast("Nothing new found — keeping the details already pulled in.");
+      var hadPulled = (w.facts && w.facts.length) || (w.findings && w.findings.length) ||
+        safePhoto(w.officialPhoto);
+      if (!summary && hadPulled){
+        toast("Nothing new found — keeping the details and image already pulled in.");
         openDetail(id, true);
         return;
       }
       ["region","country","grapes"].forEach(function(k){
         if (lookup.fields[k] && !w[k]) w[k] = lookup.fields[k];
       });
-      w.facts = lookup.facts; w.findings = lookup.findings; w.lookupAt = lookup.lookupAt;
+      if ((lookup.facts && lookup.facts.length) || !(w.facts && w.facts.length))
+        w.facts = lookup.facts;
+      if ((lookup.findings && lookup.findings.length) || !(w.findings && w.findings.length))
+        w.findings = lookup.findings;
+      if (lookup.officialPhoto){
+        w.officialPhoto = lookup.officialPhoto;
+        w.officialSource = lookup.officialSource || null;
+        w.officialSourceUrl = lookup.officialSourceUrl || null;
+        w.officialLabel = lookup.officialLabel || "Bottle image";
+      }
+      w.lookupAt = lookup.lookupAt;
       save(); render(); openDetail(id, true);
       toast(summary ? "Pulled in " + summary + "."
+        + (!lookup.officialPhoto && !safePhoto(w.officialPhoto)
+            ? " No official bottle image was found for this one." : "")
         : "Nothing published found for this one yet — it may be a shop exclusive or a very new release.");
     }).catch(function(){
       toast("The lookup could not reach the web — check the connection and try again.");
@@ -2119,6 +2600,7 @@ $("#file-import").addEventListener("change", function(e){
       throw new Error("bad file");
     list.forEach(function(w){
       w.photo = safePhoto(w.photo);
+      sanitizeOfficial(w);
       w.facts = sanitizeFacts(w.facts);
       w.findings = sanitizeFindings(w.findings);
       w.lookupAt = typeof w.lookupAt === "string" ? w.lookupAt : null;
@@ -2139,22 +2621,29 @@ $("#file-import").addEventListener("change", function(e){
 /* Re-encode any oversized photos saved by older versions so the whole
    cellar (photos included) fits comfortably and saves reliably. */
 function shrinkSavedPhotos(){
-  var big = wines.filter(function(w){ return w.photo && w.photo.length > 350000; });
+  var big = [];
+  wines.forEach(function(w){
+    ["photo","officialPhoto"].forEach(function(k){
+      if (w[k] && w[k].length > 350000) big.push({ w: w, k: k });
+    });
+  });
   if (!big.length) return;
   var chain = Promise.resolve(), changed = false;
-  big.forEach(function(w){
+  big.forEach(function(item){
     chain = chain.then(function(){
       return new Promise(function(resolve){
         var img = new Image();
         img.onload = function(){
           try {
             var smaller = shrinkImage(img, img.naturalWidth, img.naturalHeight);
-            if (smaller.length < w.photo.length){ w.photo = smaller; changed = true; }
+            if (smaller.length < item.w[item.k].length){
+              item.w[item.k] = smaller; changed = true;
+            }
           } catch(e){}
           resolve();
         };
         img.onerror = function(){ resolve(); };
-        img.src = w.photo;
+        img.src = item.w[item.k];
       });
     });
   });
@@ -2186,6 +2675,7 @@ function init(){
   }).then(function(){
     wines.forEach(function(w){
       w.photo = safePhoto(w.photo);
+      sanitizeOfficial(w);
       w.facts = sanitizeFacts(w.facts);
       w.findings = sanitizeFindings(w.findings);
       w.lookupAt = typeof w.lookupAt === "string" ? w.lookupAt : null;
