@@ -5403,7 +5403,11 @@ function parseWineList(text){
       }
       return;
     }
-    namePart = namePart.replace(/^\d{1,3}[.)]\s*/, "")
+    /* Strip OCR junk at the start: a stray single letter / bracket before
+       the bin number ("J 291 Kenwood…", ") CABERNET…"), then the bin. */
+    namePart = namePart.replace(/^[\)\]\(\/«»"']+\s*/, "")
+      .replace(/^[A-Za-zÀ-ÿ]\s+(?=\d{1,3}\b)/, "")
+      .replace(/^\d{1,3}[.)]?\s*/, "")
       .replace(/\b\d+(?:\.\d+)?\s?(cl|ml)\b/gi, " ")
       .replace(/\b\d{1,2}(?:\.\d)?\s*%\s*(abv|vol)?\b/gi, " ")
       .replace(/\s+(bottle|glass)$/i, "")
@@ -5414,8 +5418,35 @@ function parseWineList(text){
     if (ym && +ym[0] >= 1950 && +ym[0] <= new Date().getFullYear() + 1){
       vintage = ym[0];
       namePart = cleanText(namePart.replace(ym[0], " ").replace(/[\s,;:–—-]+$/, ""));
+    } else {
+      /* Menus print the vintage as '18, '19, etc. on the region line. */
+      var ym2 = namePart.match(/['’]\s*(\d{2})\b/);
+      if (ym2){
+        var yy = +ym2[1];
+        vintage = String(yy >= 50 ? 1900 + yy : 2000 + yy);
+        namePart = cleanText(namePart.replace(ym2[0], " ").replace(/[\s,;:–—-]+$/, ""));
+      }
     }
     if (namePart.length < 3) return;
+
+    /* A wine's name often runs over 2–3 lines in OCR ("Gouguenheim /
+       Valle Escondido Malbec / Argentina '19"): a short line with no
+       price, no bin and no new-wine look — a region, a vintage, a
+       lower-case continuation, or a grape on its own — belongs to the
+       wine above it, it is not a wine by itself. */
+    var prevEntry2 = entries[entries.length - 1];
+    if (prevEntry2 && !prices.length && !/^\d{1,3}\b/.test(line)){
+      var words2 = namePart.split(" ").filter(Boolean);
+      var isRegionLine = regionInText(namePart) || countryInText(namePart) || vintage ||
+        /^[a-zà-ÿ]/.test(namePart) ||
+        (words2.length <= 3 && prevEntry2.raw.split(" ").length <= 4 &&
+         !matchListCatalogue(namePart));
+      if (isRegionLine && !/\b(notes of|aromas|palate|finish|hints of|flavours|flavors)\b/i.test(namePart)){
+        prevEntry2.raw = cleanText(prevEntry2.raw + " " + namePart);
+        if (vintage && !prevEntry2.vintage) prevEntry2.vintage = vintage;
+        return;
+      }
+    }
 
     var grapes = grapesInText(namePart);
     var regionHit = regionInText(namePart);
@@ -5450,6 +5481,24 @@ function parseWineList(text){
       retail: 0, retailSource: null, retailUrl: null, retailApprox: false,
       priceChecked: false, added: false
     });
+  });
+  /* Only specific wines go through to the results. Drop the fragments
+     OCR leaves behind: a grape on its own ("malbec"), a heading
+     ("CABERNET • SYRAH"), a stray shard ("yd Te /"), and anything with
+     no price, no vintage and no recognisable wine to look up — those
+     can never pull in scores, notes or a shop price. */
+  var styleWords = {};
+  ["red","white","rose","sparkling","fortified","dessert","sweet","dry",
+   "cabernet","syrah","merlot","malbec","pinot","chardonnay","sauvignon",
+   "riesling","shiraz","grenache","tempranillo","sangiovese"].forEach(function(w){ styleWords[w] = 1; });
+  entries = entries.filter(function(e){
+    var words = fold(e.raw).split(" ").filter(Boolean);
+    if (words.length < 2) return false;
+    var letters = e.raw.replace(/[^A-Za-zÀ-ÿ]/g, "").length;
+    if (letters / Math.max(1, e.raw.length) < 0.5) return false;
+    if (words.every(function(w){ return styleWords[w] || w.length <= 2; })) return false;
+    if (!e.menuPrice && !e.vintage && !matchListCatalogue(e.raw) && !matchListOwn(e.raw)) return false;
+    return true;
   });
   return entries.slice(0, 80);
 }
