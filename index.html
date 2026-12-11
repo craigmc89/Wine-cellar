@@ -1329,12 +1329,56 @@ function loadTesseract(){
   }
   return tesseractPromise;
 }
-function readLabelText(photo){
+/* OCR prep: upscale, greyscale and boost contrast, so small red/black
+   print on a wine list survives. Returns a data URL, or the original
+   photo when the canvas step fails. */
+function prepOcrImage(img, crop){
+  try {
+    var sx = 0, sy = 0, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
+    if (crop){
+      sx = Math.floor(sw * crop[0]); sw = Math.floor(sw * (crop[1] - crop[0]));
+    }
+    if (!sw || !sh) return null;
+    /* Aim for ~1400px wide per half-column: enough pixels for small print. */
+    var scale = Math.max(1, 1400 / sw);
+    var c = document.createElement("canvas");
+    c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    var data = ctx.getImageData(0, 0, c.width, c.height), d = data.data;
+    for (var i = 0; i < d.length; i += 4){
+      var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      /* Contrast stretch around mid-grey: darkens print, whitens paper. */
+      g = Math.max(0, Math.min(255, (g - 128) * 1.6 + 128));
+      d[i] = d[i + 1] = d[i + 2] = g;
+    }
+    ctx.putImageData(data, 0, 0);
+    return c.toDataURL("image/png");
+  } catch(e){ return null; }
+}
+function ocrWithTesseract(src, psm){
+  return loadTesseract().then(function(T){
+    return T.recognize(src, "eng", {
+      tessedit_pageseg_mode: String(psm || 6),
+      preserve_interword_spaces: "1"
+    });
+  }).then(function(r){ return r.data.text || ""; });
+}
+function readLabelText(photo, opts){
+  opts = opts || {};
   return new Promise(function(resolve, reject){
     var img = new Image();
     img.onload = function(){
-      if ("TextDetector" in window){
+      if ("TextDetector" in window && !opts.list){
         new window.TextDetector().detect(img).then(function(blocks){
+          /* TextDetector returns blocks in no useful order: sort top to
+             bottom, left to right, so a list does not interleave. */
+          blocks.sort(function(a, b){
+            var ay = a.boundingBox.y, by = b.boundingBox.y;
+            if (Math.abs(ay - by) > 12) return ay - by;
+            return a.boundingBox.x - b.boundingBox.x;
+          });
           resolve(blocks.map(function(b){ return b.rawValue; }).join("\n"));
         }).catch(function(){ viaTesseract(); });
       } else viaTesseract();
@@ -1342,9 +1386,26 @@ function readLabelText(photo){
     img.onerror = function(){ reject(new Error("photo unreadable")); };
     img.src = photo;
     function viaTesseract(){
-      loadTesseract().then(function(T){
-        return T.recognize(photo, "eng");
-      }).then(function(r){ resolve(r.data.text || ""); }).catch(reject);
+      if (!opts.list){
+        var single = prepOcrImage(img, null) || photo;
+        ocrWithTesseract(single, 6).catch(function(){ return ocrWithTesseract(photo, 3); })
+          .then(resolve).catch(reject);
+        return;
+      }
+      /* Wine lists are two columns. OCR-ing the whole page at once makes
+         Tesseract read across the columns and jumble the lines — the
+         exact failure on Craig's list. Read each half on its own
+         (with a small overlap so nothing is lost at the fold), left
+         column first, then right. */
+      var left = prepOcrImage(img, [0, 0.54]) || photo;
+      var right = prepOcrImage(img, [0.46, 1]) || photo;
+      ocrWithTesseract(left, 6).then(function(lt){
+        return ocrWithTesseract(right, 6).then(function(rt){
+          return lt + "\n" + rt;
+        });
+      }).then(resolve).catch(function(){
+        ocrWithTesseract(photo, 6).then(resolve).catch(reject);
+      });
     }
   });
 }
@@ -5785,7 +5846,7 @@ function setListPhoto(photo, append){
   preview.classList.add("show");
   $("#wl-status").textContent = "Reading the wine list…";
   var seq = ++listSeq;
-  readLabelText(photo).then(function(text){
+  readLabelText(photo, { list: true }).then(function(text){
     if (seq !== listSeq) return;
     var box = $("#wl-text");
     box.value = append && box.value.trim()
@@ -5821,15 +5882,15 @@ $("#btn-winelist").addEventListener("click", function(){
 });
 $("#btn-wl-camera").addEventListener("click", function(){
   pickPhoto("camera", function(d){ setListPhoto(d, false); },
-    { max: 1800, quality: 0.82 });
+    { max: 2600, quality: 0.92 });
 });
 $("#btn-wl-library").addEventListener("click", function(){
   pickPhoto("library", function(d){ setListPhoto(d, false); },
-    { max: 1800, quality: 0.82 });
+    { max: 2600, quality: 0.92 });
 });
 $("#btn-wl-page").addEventListener("click", function(){
   openPhotoChooser("Add another page", function(d){ setListPhoto(d, true); },
-    { max: 1800, quality: 0.82 });
+    { max: 2600, quality: 0.92 });
 });
 $("#btn-wl-analyse").addEventListener("click", function(){
   if (!$("#wl-text").value.trim()){
