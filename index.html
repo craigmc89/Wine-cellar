@@ -1891,7 +1891,7 @@ function blobToBottlePhoto(blob){
       try {
         /* A bottle shot is portrait or square and big enough to read;
            wide banners and thumbnails are not it, whatever the page said. */
-        if (w < 140 || h < 140 || w / h > 2.0 || h / w > 4.5) throw new Error("shape");
+        if (w < 100 || h < 140 || w / h > 2.2 || h / w > 6) throw new Error("shape");
         var out = shrinkImage(img, w, h, 900, 0.8);
         URL.revokeObjectURL(url);
         resolve(out);
@@ -1908,7 +1908,7 @@ function raceRoutes(routes){
     var left = routes.length, done = false;
     if (!left){ reject(new Error("no route")); return; }
     routes.forEach(function(route){
-      fetchBlob(route, 14000).then(blobToBottlePhoto).then(function(photo){
+      fetchBlob(route, 10000).then(blobToBottlePhoto).then(function(photo){
         if (!done){ done = true; resolve(photo); }
       }, function(){
         if (!done && --left === 0) reject(new Error("all routes failed"));
@@ -1916,16 +1916,27 @@ function raceRoutes(routes){
     });
   });
 }
-function downloadBottleImage(candidate){
+function downloadBottleImage(candidate, opts){
+  /* No proxy.cors.dev route here: it answers 502 for image files and
+     every wasted call spends the same rate budget the image search
+     itself needs (a burst of them is what left some recommendation
+     cards imageless). The image proxy and the direct file race. */
   function routesFor(url){
     return [
       "https://images.weserv.nl/?url=" + encodeURIComponent(url) +
         "&h=900&we&bg=white&output=jpg",
-      "https://proxy.cors.dev/" + url,
       url
     ];
   }
-  return raceRoutes(routesFor(candidate.url)).catch(function(){
+  var routes = routesFor(candidate.url);
+  /* Recommendation cards show the shot small, so the image-search
+     thumbnail (the same shot) races too instead of waiting for the
+     original's routes to time out first. */
+  if (opts && opts.fastThumb && candidate.thumb &&
+      candidate.thumb !== candidate.url)
+    routes.push("https://images.weserv.nl/?url=" +
+      encodeURIComponent(candidate.thumb) + "&h=900&we&bg=white&output=jpg");
+  return raceRoutes(routes).catch(function(){
     /* The image-search thumbnail is a real copy of the same shot; use it
        only when the original file itself can't be fetched. */
     if (candidate.thumb && candidate.thumb !== candidate.url)
@@ -1933,7 +1944,7 @@ function downloadBottleImage(candidate){
     throw new Error("download failed");
   });
 }
-function tryDownloadCandidates(cands, identity){
+function tryDownloadCandidates(cands, identity, opts){
   var seen = {}, list = [];
   cands.slice().sort(function(a,b){ return b.score - a.score; }).forEach(function(c){
     /* Same file at several sizes (width=77 vs width=466) counts once,
@@ -1946,7 +1957,7 @@ function tryDownloadCandidates(cands, identity){
   var attempt = function(i){
     if (i >= Math.min(8, list.length)) return Promise.resolve(null);
     var c = list[i];
-    return downloadBottleImage(c).then(function(photo){
+    return downloadBottleImage(c, opts).then(function(photo){
       return {
         officialPhoto: photo,
         officialSource: sourceName(c.page.url),
@@ -2065,17 +2076,34 @@ function parseBraveImagesMarkdown(md, identity){
 function braveImageCandidates(identity, query){
   var target = "https://search.brave.com/images?q=" + encodeURIComponent(query) +
     "&source=web&country=gb";
-  return fetchText("https://proxy.cors.dev/" + target, 20000)
-    .then(function(html){ return parseBraveImages(html, identity); })
-    .catch(function(){
-      return fetchText("https://r.jina.ai/" + target, 20000)
-        .then(function(md){ return parseBraveImagesMarkdown(md, identity); });
-    });
+  /* An empty parse is a failure, not "no image exists": the proxy can
+     answer 200 with a captcha/rate-limit shell containing no results,
+     and the old code took that at face value — the bottle was then
+     recorded as tried and left imageless for a week. Empty from one
+     route falls through to the other, and empty from both throws so
+     callers retry later instead of giving up on the bottle. */
+  function viaProxy(){
+    return fetchText("https://proxy.cors.dev/" + target, 20000)
+      .then(function(html){
+        var cands = parseBraveImages(html, identity);
+        if (!cands.length) throw new Error("empty image search");
+        return cands;
+      });
+  }
+  function viaReader(){
+    return fetchText("https://r.jina.ai/" + target, 20000)
+      .then(function(md){
+        var cands = parseBraveImagesMarkdown(md, identity);
+        if (!cands.length) throw new Error("empty image search");
+        return cands;
+      });
+  }
+  return viaProxy().catch(function(){ return viaReader(); });
 }
 /* Returns {official, searched, candidateCount}: searched=false means the
    image search itself could not be reached, so callers must not record
    "no image exists" and stop retrying. */
-function findBraveImageDetailed(identity, maxQueries){
+function findBraveImageDetailed(identity, maxQueries, opts){
   var base = [identity.producer, identity.name].filter(Boolean).join(" ");
   var queries = [
     [base, identity.vintage, "bottle"].filter(Boolean).join(" "),
@@ -2093,7 +2121,7 @@ function findBraveImageDetailed(identity, maxQueries){
         }).filter(function(c){ return c.score >= 40; });
         candidateCount += scored.length;
         if (!scored.length) return null;
-        return tryDownloadCandidates(scored, identity);
+        return tryDownloadCandidates(scored, identity, opts);
       }).catch(function(){ return null; });
     });
   });
@@ -4082,20 +4110,31 @@ function recMatchLabel(profile, item, idx){
 }
 /* ---------- recommendation images & best prices ----------
    For each pick actually shown, the bottle image and the best UK price
-   are pulled in automatically — image search and price search run side
-   by side per bottle, bottles one at a time so the public search routes
-   aren't hammered — and cached on this device (IndexedDB, like the
-   cellar) keyed by producer + name. Cached images show instantly on
-   the next visit and carry over if the bottle is added to the wishlist;
-   prices refresh after a week. A bottle with no findable image is left
-   alone for a week and one with no price for three days, while a
-   network failure simply retries next visit. Nothing is claimed until
-   it's found: until then the card says it's looking, and if no direct
-   price turns up the old check-price search link stays as the fallback. */
+   are pulled in automatically and cached on this device (IndexedDB,
+   like the cellar) keyed by producer + name. Cached images show
+   instantly on the next visit and carry over if the bottle is added to
+   the wishlist; prices refresh after a week.
+
+   Images and prices run in separate queues, images first. They used to
+   run side by side per bottle with the next bottle gated on both, so a
+   slow price search (its routes time out in tens of seconds and fall
+   back to the same rate-limited proxy the image search needs) stalled
+   every later bottle's image and helped trip the proxy's rate limit —
+   which is why only some recommendation cards got a picture. Now all
+   six images are fetched one at a time with a pause between searches,
+   a failed search is retried once after a longer pause, and prices
+   only start once the images are done. A bottle whose image still
+   can't be found is retried on the next visit, never written off for
+   a week: the search routes fail transiently (429/500/empty shells)
+   far more often than a catalogue bottle truly has no bottle shot.
+   Nothing is claimed until it's found: until then the card says it's
+   looking, and if no direct price turns up the old check-price search
+   link stays as the fallback. */
 var REC_ENRICH_KEY = "wine-cellar-rec-enrichment-v1";
 var recEnrich = {};
 var recEnrichLoaded = false;
-var recEnrichQueue = [], recEnrichQueued = {}, recEnrichRunning = false;
+var recImageQueue = [], recPriceQueue = [], recEnrichQueued = {};
+var recImageRunning = false, recPriceRunning = false;
 var recEnrichSessionTried = {};
 function daysAgoISO(n){
   var d = new Date(Date.now() - n * 86400000);
@@ -4130,7 +4169,11 @@ function sanitizeRecEnrich(raw){
       clean.priceCount = +e.priceCount > 0 ? Math.round(+e.priceCount) : null;
       clean.priceDirect = e.priceDirect !== false;
     }
-    clean.imageTriedAt = typeof e.imageTriedAt === "string" ? e.imageTriedAt.slice(0,10) : null;
+    /* Stored imageTriedAt markers are deliberately dropped on load:
+       they were written after transient search failures and then
+       suppressed the image for a week. A missing image now simply
+       retries on each visit (once per visit, via the session guard). */
+    clean.imageTriedAt = null;
     clean.priceTriedAt = typeof e.priceTriedAt === "string" ? e.priceTriedAt.slice(0,10) : null;
     clean.updatedAt = +e.updatedAt || 0;
     out[key.slice(0,120)] = clean;
@@ -4169,7 +4212,6 @@ function recNeedsImage(c){
   var e = recEnrichEntry(c);
   if (safePhoto(e.photo)) return false;
   if (recEnrichSessionTried[recKey(c) + ":image"]) return false;
-  if (e.imageTriedAt && e.imageTriedAt >= daysAgoISO(7)) return false;
   return true;
 }
 function recNeedsPrice(c){
@@ -4214,8 +4256,7 @@ function recMetaHTML(c){
         esc(url) + '">' + esc(e.source || sourceName(url)) + ' ↗</a>'
       : esc(e.label || "Bottle image") + ' pulled in');
   } else if (!recEnrichLoaded || recNeedsImage(c)) bits.push("Pulling in the bottle image…");
-  else if (e.imageTriedAt) bits.push("No bottle image found yet");
-  else bits.push("Bottle image couldn't be pulled in — it will retry next visit");
+  else bits.push("Bottle image couldn't be pulled in yet — it will retry next visit");
   if (num(e.price)){
     bits.push((e.priceDirect === false
         ? "Lowest price found via a comparison site, checked "
@@ -4252,8 +4293,10 @@ function patchRecCard(c){
 function paintRecEnrichStatus(){
   var el = $("#rec-enrich-status");
   if (!el) return;
-  if (recEnrichRunning || recEnrichQueue.length)
-    el.textContent = "Pulling in bottle images and best prices for these picks…";
+  if (recImageRunning || recImageQueue.length)
+    el.textContent = "Pulling in bottle images for these picks…";
+  else if (recPriceRunning || recPriceQueue.length)
+    el.textContent = "Finding best prices for these picks…";
   else if (navigator.onLine === false && recEnrichLoaded && recShown.some(function(item){
       return recNeedsImage(item.c) || recNeedsPrice(item.c);
     }))
@@ -4265,70 +4308,123 @@ function maybeEnrichRecommendations(){
   var added = 0;
   recShown.forEach(function(item){
     var c = item.c, key = recKey(c);
-    if (recEnrichQueued[key]) return;
-    if (!recNeedsImage(c) && !recNeedsPrice(c)) return;
-    recEnrichQueued[key] = true;
-    recEnrichQueue.push(c);
-    added++;
+    if (recNeedsImage(c) && !recEnrichQueued[key + ":image"]){
+      recEnrichQueued[key + ":image"] = true;
+      recImageQueue.push(c);
+      added++;
+    }
+    if (recNeedsPrice(c) && !recEnrichQueued[key + ":price"]){
+      recEnrichQueued[key + ":price"] = true;
+      recPriceQueue.push(c);
+      added++;
+    }
   });
   paintRecEnrichStatus();
   /* Refresh pending wording (e.g. back online after an offline open). */
   if (added) recShown.forEach(function(item){ patchRecCard(item.c); });
-  if (recEnrichQueue.length && !recEnrichRunning) runRecEnrichQueue();
+  if (recImageQueue.length && !recImageRunning) runRecImageQueue();
+  else if (recPriceQueue.length && !recPriceRunning &&
+      !recImageRunning && !recImageQueue.length) runRecPriceQueue();
 }
-function runRecEnrichQueue(){
-  var c = recEnrichQueue.shift();
-  if (!c){ recEnrichRunning = false; paintRecEnrichStatus(); return; }
-  recEnrichRunning = true;
-  delete recEnrichQueued[recKey(c)];
-  paintRecEnrichStatus();
+function recStillShown(c){
   /* Picks changed while this waited (Show different bottles, Not for
      me): don't spend searches on a bottle no longer shown. */
-  var stillShown = recShown.some(function(item){ return recKey(item.c) === recKey(c); });
-  if (!stillShown){ runRecEnrichQueue(); return; }
-  var e = recEnrichEntry(c);
-  var identity = { producer: c.producer, name: c.name, vintage: "",
+  return recShown.some(function(item){ return recKey(item.c) === recKey(c); });
+}
+function recIdentity(c){
+  return { producer: c.producer, name: c.name, vintage: "",
     grapes: c.grapes, style: c.style, region: c.region, country: c.country };
-  var jobs = [];
-  if (recNeedsImage(c)){
-    recEnrichSessionTried[recKey(c) + ":image"] = true;
-    jobs.push(findBraveImageDetailed(identity, 1).then(function(r){
-      if (r.official){
-        e.photo = r.official.officialPhoto;
-        e.source = r.official.officialSource;
-        e.sourceUrl = r.official.officialSourceUrl;
-        e.label = r.official.officialLabel;
-        e.imageTriedAt = null;
-      } else if (r.searched && !r.candidateCount){
-        e.imageTriedAt = todayISO();
-      }
-      e.updatedAt = Date.now();
-      saveRecEnrichment(); patchRecCard(c);
-    }).catch(function(){}));
+}
+function runRecImageQueue(){
+  var c = recImageQueue.shift();
+  if (!c){
+    recImageRunning = false;
+    paintRecEnrichStatus();
+    /* Images are all in (or as in as they're getting this visit):
+       only now spend the shared search routes on prices. */
+    if (recPriceQueue.length && !recPriceRunning) runRecPriceQueue();
+    return;
   }
-  if (recNeedsPrice(c)){
-    recEnrichSessionTried[recKey(c) + ":price"] = true;
-    jobs.push(searchWeb(recDisplayName(c) + " wine buy price UK").then(function(results){
-      var best = bestPriceFromResults(results, identity);
-      if (best){
-        e.price = best.price;
-        e.priceSource = best.source;
-        e.priceUrl = best.sourceUrl;
-        e.priceAt = todayISO();
-        e.priceCount = best.count;
-        e.priceDirect = best.direct;
-        e.priceTriedAt = null;
-      } else if (!num(e.price)){
-        e.priceTriedAt = todayISO();
-      }
-      e.updatedAt = Date.now();
-      saveRecEnrichment(); patchRecCard(c);
-    }).catch(function(){}));
-  }
-  Promise.all(jobs).then(function(){
+  recImageRunning = true;
+  delete recEnrichQueued[recKey(c) + ":image"];
+  paintRecEnrichStatus();
+  if (!recStillShown(c) || !recNeedsImage(c)){ runRecImageQueue(); return; }
+  recEnrichSessionTried[recKey(c) + ":image"] = true;
+  var e = recEnrichEntry(c), identity = recIdentity(c);
+  /* Two query phrasings, like a cellar lookup — recommendations used
+     to get only one, so a single unhelpful result set meant no image.
+     If the search routes themselves failed (rate limit, empty shell),
+     pause and retry once: that failure is transient and usually
+     clears, whereas giving up left the card imageless. If the search
+     ran but nothing plausible surfaced, mine retailer/producer pages
+     from a shopping search, as the cellar lookup does. */
+  findBraveImageDetailed(identity, 2, { fastThumb: true }).then(function(r){
+    if (r.official) return r.official;
+    if (!r.searched)
+      return delay(5000).then(function(){
+        return findBraveImageDetailed(identity, 2, { fastThumb: true });
+      }).then(function(r2){ return r2.official; });
+    if (!r.candidateCount)
+      return searchWeb(recDisplayName(c) + " wine buy bottle")
+        .then(function(results){
+          return findOfficialImage(results, identity, {});
+        }).catch(function(){ return null; });
+    return null;
+  }).then(function(official){
+    if (official){
+      e.photo = official.officialPhoto;
+      e.source = official.officialSource;
+      e.sourceUrl = official.officialSourceUrl;
+      e.label = official.officialLabel;
+    }
+    e.imageTriedAt = null;
+    e.updatedAt = Date.now();
+    saveRecEnrichment(); patchRecCard(c);
+  }).catch(function(){
     patchRecCard(c);
+  }).then(function(){
+    /* Pace the searches: bursting six image searches (plus downloads
+       and price searches) at the public proxy is what tripped its
+       rate limit and left the later cards without pictures. */
+    return delay(1200);
+  }).then(runRecImageQueue);
+}
+function runRecPriceQueue(){
+  var c = recPriceQueue.shift();
+  if (!c){ recPriceRunning = false; paintRecEnrichStatus(); return; }
+  /* New picks queued images while prices were running: images win. */
+  if (recImageRunning || recImageQueue.length){
+    recPriceQueue.unshift(c);
+    recPriceRunning = false;
+    paintRecEnrichStatus();
+    return;
+  }
+  recPriceRunning = true;
+  delete recEnrichQueued[recKey(c) + ":price"];
+  paintRecEnrichStatus();
+  if (!recStillShown(c) || !recNeedsPrice(c)){ runRecPriceQueue(); return; }
+  recEnrichSessionTried[recKey(c) + ":price"] = true;
+  var e = recEnrichEntry(c), identity = recIdentity(c);
+  searchWeb(recDisplayName(c) + " wine buy price UK").then(function(results){
+    var best = bestPriceFromResults(results, identity);
+    if (best){
+      e.price = best.price;
+      e.priceSource = best.source;
+      e.priceUrl = best.sourceUrl;
+      e.priceAt = todayISO();
+      e.priceCount = best.count;
+      e.priceDirect = best.direct;
+      e.priceTriedAt = null;
+    } else if (!num(e.price)){
+      e.priceTriedAt = todayISO();
+    }
+    e.updatedAt = Date.now();
+    saveRecEnrichment(); patchRecCard(c);
+  }).catch(function(){
+    patchRecCard(c);
+  }).then(function(){
     return delay(900);
-  }).then(runRecEnrichQueue);
+  }).then(runRecPriceQueue);
 }
 window.addEventListener("online", function(){ maybeEnrichRecommendations(); });
 function renderRecommendations(){
