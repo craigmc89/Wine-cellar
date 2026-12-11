@@ -166,6 +166,12 @@
   .badge.match{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
   .badge.stretch{border-color:var(--gold);color:var(--gold-bright);font-weight:700}
   .rec-card .actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .rec-card .best-price{border-color:var(--gold);color:var(--gold-bright);font-weight:700}
+  .rec-card .price-pending{color:var(--faint);cursor:default}
+  .rec-meta{color:var(--faint);font-size:.86rem;margin:10px 0 0}
+  .rec-meta:empty{display:none}
+  .rec-meta a{color:var(--gold-bright);text-decoration:none}
+  .rec-meta a:hover{text-decoration:underline}
   .rec-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
   .rec-foot .status{margin:0}
 
@@ -359,7 +365,7 @@
 
   <section class="feature" aria-labelledby="recs-h">
     <h2 id="recs-h">Bottles you may like</h2>
-    <p class="lede">Recommendations worked out from what you've rated and drunk — your ratings, tasting notes, grapes, regions and styles. Bottles already in your cellar, finished or on your wishlist are left out, and the picks sharpen every time you rate another bottle.</p>
+    <p class="lede">Recommendations worked out from what you've rated and drunk — your ratings, tasting notes, grapes, regions and styles. Bottles already in your cellar, finished or on your wishlist are left out, and the picks sharpen every time you rate another bottle. Each pick pulls in its bottle image and the best UK price found, linking straight to the shop selling it.</p>
     <div id="recs-body" data-dynamic aria-live="polite"></div>
   </section>
 
@@ -3059,7 +3065,11 @@ function lastDrop(w){
       pct: Math.round((1 - last.price/prev.price) * 100) };
   return null;
 }
-function extractPrices(results, identity){
+/* Every credible £ price for this exact wine in the results, cheapest
+   first, with wild outliers (half bottles, cases, wrong wines) trimmed
+   against the median. Shared by the cellar-value median below and the
+   recommendations' best-price link. */
+function extractPriceOffers(results, identity){
   var found = [];
   (results || []).forEach(function(r){
     if (relevance(r, identity) < 0) return;
@@ -3075,6 +3085,9 @@ function extractPrices(results, identity){
       var around = text.slice(Math.max(0, m.index - 60), m.index + 70).toLowerCase();
       if (/case of|per case|\/case|for (a )?case|delivery|postage|was\s*£|rrp|save\s*£|37\.5\s?cl|half bottle|magnum|150\s?cl|1\.5\s?l/.test(around)) continue;
       if (/mix (six|6)|buy (6|six|12)/.test(around)) continue;
+      /* Loyalty-card and multibuy prices aren't the price anyone can pay
+         for one bottle, so they must never win "best price". */
+      if (/clubcard|nectar price|member price|loyalty|when you buy|buy \d+ get|multibuy|multi-buy/.test(around)) continue;
       found.push({ price: price, source: sourceName(r.url), sourceUrl: r.url });
     }
   });
@@ -3088,11 +3101,36 @@ function extractPrices(results, identity){
   var med = median(found);
   var kept = found.filter(function(f){ return f.price >= med*0.4 && f.price <= med*2.5; });
   if (kept.length) med = median(kept); else kept = found;
-  var nearest = kept.slice().sort(function(a,b){
-    return Math.abs(a.price-med) - Math.abs(b.price-med);
+  return { offers: kept, median: med, count: kept.length };
+}
+function extractPrices(results, identity){
+  var data = extractPriceOffers(results, identity);
+  if (!data) return null;
+  var nearest = data.offers.slice().sort(function(a,b){
+    return Math.abs(a.price-data.median) - Math.abs(b.price-data.median);
   })[0];
-  return { price: Math.round(med*100)/100, source: nearest.source,
-    sourceUrl: nearest.sourceUrl, count: kept.length };
+  return { price: Math.round(data.median*100)/100, source: nearest.source,
+    sourceUrl: nearest.sourceUrl, count: data.count };
+}
+/* The cheapest credible offer from a shop you can buy from, linking
+   straight to that shop's page for the wine. A price far below the
+   going rate is almost always a half bottle or the wrong wine, so
+   offers under 55% of the median are ignored. Price-comparison
+   listings (Wine-Searcher and the like) only stand in when no direct
+   shop price was found at all, and are labelled as such (direct:false)
+   rather than passed off as the shop's own best price. */
+function bestPriceFromResults(results, identity){
+  var data = extractPriceOffers(results, identity);
+  if (!data) return null;
+  var credible = data.offers.filter(function(o){ return o.price >= data.median * 0.55; });
+  if (!credible.length) credible = data.offers;
+  var aggregator = /wine-searcher\.com|vivino\.com|cellartracker\.com|google\.|bing\.com|duckduckgo/;
+  var direct = credible.filter(function(o){
+    return !aggregator.test(hostOf(o.sourceUrl));
+  })[0];
+  var chosen = direct || credible[0];
+  return { price: chosen.price, source: chosen.source,
+    sourceUrl: chosen.sourceUrl, count: data.count, direct: !!direct };
 }
 var priceCheckRunning = false;
 function checkWinePrice(w){
@@ -3513,8 +3551,10 @@ $("#btn-tonight").addEventListener("click", function(){ pickTonight(false); });
    widely available bottles is scored against that profile; anything
    already in the cellar, finished or wishlisted is excluded, picks are
    spread across grapes and regions, and every card says why it fits in
-   terms of the user's own wines. No prices or scores are claimed for the
-   recommendations — the price link checks the current UK price. */
+   terms of the user's own wines. Each shown pick then pulls in its
+   bottle image (the same verified image search as the cellar) and the
+   best UK price found, linking straight to that shop; both are cached
+   on the device so they stick between visits. */
 var TRAIT_LABELS = {
   "bold":"bold, full-bodied wines", "smooth":"smooth, soft wines",
   "firm":"firm tannins", "light":"light, delicate wines",
@@ -4040,6 +4080,257 @@ function recMatchLabel(profile, item, idx){
   if (rated >= 1) return idx < 2 ? "Promising match" : "Worth a try";
   return idx < 2 ? "Based on your cellar" : "Worth a try";
 }
+/* ---------- recommendation images & best prices ----------
+   For each pick actually shown, the bottle image and the best UK price
+   are pulled in automatically — image search and price search run side
+   by side per bottle, bottles one at a time so the public search routes
+   aren't hammered — and cached on this device (IndexedDB, like the
+   cellar) keyed by producer + name. Cached images show instantly on
+   the next visit and carry over if the bottle is added to the wishlist;
+   prices refresh after a week. A bottle with no findable image is left
+   alone for a week and one with no price for three days, while a
+   network failure simply retries next visit. Nothing is claimed until
+   it's found: until then the card says it's looking, and if no direct
+   price turns up the old check-price search link stays as the fallback. */
+var REC_ENRICH_KEY = "wine-cellar-rec-enrichment-v1";
+var recEnrich = {};
+var recEnrichLoaded = false;
+var recEnrichQueue = [], recEnrichQueued = {}, recEnrichRunning = false;
+var recEnrichSessionTried = {};
+function daysAgoISO(n){
+  var d = new Date(Date.now() - n * 86400000);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") +
+    "-" + String(d.getDate()).padStart(2,"0");
+}
+function recEnrichEntry(c){
+  var key = recKey(c);
+  if (!recEnrich[key]) recEnrich[key] = {};
+  return recEnrich[key];
+}
+function sanitizeRecEnrich(raw){
+  var out = {};
+  var parsed = null;
+  try { parsed = typeof raw === "string" ? JSON.parse(raw) : raw; } catch(e){}
+  if (!parsed || typeof parsed !== "object") return out;
+  Object.keys(parsed).slice(0, 80).forEach(function(key){
+    var e = parsed[key];
+    if (!e || typeof e !== "object") return;
+    var clean = {};
+    clean.photo = safePhoto(e.photo);
+    if (clean.photo){
+      clean.source = typeof e.source === "string" ? e.source.slice(0,80) : null;
+      clean.sourceUrl = safeUrl(e.sourceUrl);
+      clean.label = e.label === "Official image" ? "Official image" : "Bottle image";
+    }
+    if (num(e.price) && safeUrl(e.priceUrl)){
+      clean.price = num(e.price);
+      clean.priceSource = typeof e.priceSource === "string" ? e.priceSource.slice(0,80) : null;
+      clean.priceUrl = safeUrl(e.priceUrl);
+      clean.priceAt = typeof e.priceAt === "string" ? e.priceAt.slice(0,10) : null;
+      clean.priceCount = +e.priceCount > 0 ? Math.round(+e.priceCount) : null;
+      clean.priceDirect = e.priceDirect !== false;
+    }
+    clean.imageTriedAt = typeof e.imageTriedAt === "string" ? e.imageTriedAt.slice(0,10) : null;
+    clean.priceTriedAt = typeof e.priceTriedAt === "string" ? e.priceTriedAt.slice(0,10) : null;
+    clean.updatedAt = +e.updatedAt || 0;
+    out[key.slice(0,120)] = clean;
+  });
+  return out;
+}
+function loadRecEnrichment(){
+  var fromIDB = idbGet(REC_ENRICH_KEY).then(function(raw){
+    return sanitizeRecEnrich(raw);
+  }).catch(function(){ return {}; });
+  var timed = Promise.race([fromIDB, delay(4000).then(function(){ return null; })]);
+  return timed.then(function(loaded){
+    if (loaded && Object.keys(loaded).length){ recEnrich = loaded; return; }
+    if (localOK){
+      try {
+        var local = sanitizeRecEnrich(localStorage.getItem(REC_ENRICH_KEY));
+        if (Object.keys(local).length) recEnrich = local;
+      } catch(e){}
+    }
+  }).catch(function(){});
+}
+function saveRecEnrichment(){
+  /* Keep the cache bounded: the most recently touched bottles stay. */
+  var keys = Object.keys(recEnrich).sort(function(a,b){
+    return (recEnrich[b].updatedAt || 0) - (recEnrich[a].updatedAt || 0);
+  });
+  keys.slice(48).forEach(function(k){ delete recEnrich[k]; });
+  var snapshot = JSON.stringify(recEnrich);
+  idbSet(REC_ENRICH_KEY, snapshot).catch(function(){
+    if (localOK && snapshot.length < 1500000){
+      try { localStorage.setItem(REC_ENRICH_KEY, snapshot); } catch(e){}
+    }
+  });
+}
+function recNeedsImage(c){
+  var e = recEnrichEntry(c);
+  if (safePhoto(e.photo)) return false;
+  if (recEnrichSessionTried[recKey(c) + ":image"]) return false;
+  if (e.imageTriedAt && e.imageTriedAt >= daysAgoISO(7)) return false;
+  return true;
+}
+function recNeedsPrice(c){
+  var e = recEnrichEntry(c);
+  if (recEnrichSessionTried[recKey(c) + ":price"]) return false;
+  if (num(e.price) && e.priceAt && e.priceAt >= daysAgoISO(7)) return false;
+  if (!num(e.price) && e.priceTriedAt && e.priceTriedAt >= daysAgoISO(3)) return false;
+  return true;
+}
+function recThumbHTML(c){
+  var e = recEnrichEntry(c), photo = safePhoto(e.photo);
+  if (photo)
+    return '<img class="official" src="' + photo + '" data-rec-img="' + esc(recKey(c)) +
+      '" data-style="' + esc(c.style || "Red") + '" alt="' +
+      esc(e.label || "Bottle image") + ' of ' + esc(recDisplayName(c)) + '">';
+  return bottleSVG(c.style);
+}
+function recPriceHTML(c){
+  var e = recEnrichEntry(c);
+  if (num(e.price) && safeUrl(e.priceUrl))
+    return '<a class="btn small best-price" target="_blank" rel="noopener" href="' +
+      esc(safeUrl(e.priceUrl)) + '">' +
+      (e.priceDirect === false ? 'From ' : 'Best price ') +
+      esc(fmtMoney(num(e.price))) +
+      (e.priceSource ? ' · ' + esc(e.priceSource) : '') + ' ↗</a>';
+  if (!recEnrichLoaded || recNeedsPrice(c))
+    return '<span class="btn small price-pending" role="status">' +
+      (navigator.onLine === false ? 'Best price when back online' : 'Finding best price…') +
+      '</span>';
+  var priceQuery = encodeURIComponent(recDisplayName(c) + " wine price buy UK");
+  return '<a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' +
+    priceQuery + '">Check price ↗</a>';
+}
+function recMetaHTML(c){
+  var e = recEnrichEntry(c), bits = [];
+  if (navigator.onLine === false && !safePhoto(e.photo) && !num(e.price))
+    return "Bottle image and best price will pull in when you're back online.";
+  if (safePhoto(e.photo)){
+    var url = safeUrl(e.sourceUrl);
+    bits.push(url
+      ? esc(e.label || "Bottle image") + ' via <a target="_blank" rel="noopener" href="' +
+        esc(url) + '">' + esc(e.source || sourceName(url)) + ' ↗</a>'
+      : esc(e.label || "Bottle image") + ' pulled in');
+  } else if (!recEnrichLoaded || recNeedsImage(c)) bits.push("Pulling in the bottle image…");
+  else if (e.imageTriedAt) bits.push("No bottle image found yet");
+  else bits.push("Bottle image couldn't be pulled in — it will retry next visit");
+  if (num(e.price)){
+    bits.push((e.priceDirect === false
+        ? "Lowest price found via a comparison site, checked "
+        : "Best direct price checked ") +
+      esc(fmtDate(e.priceAt) || "recently") +
+      (e.priceCount > 1 ? " · " + e.priceCount + " UK prices compared" : ""));
+  } else if (recEnrichLoaded && !recNeedsPrice(c))
+    bits.push(e.priceTriedAt
+      ? "No direct UK price found — Check price searches the web"
+      : "Best price couldn't be checked — it will retry next visit");
+  return bits.join(" · ");
+}
+function attachRecThumbFallbacks(root){
+  $$("[data-rec-img]", root).forEach(function(img){
+    var fallback = function(){
+      var key = img.getAttribute("data-rec-img");
+      if (recEnrich[key]){ recEnrich[key].photo = null; saveRecEnrichment(); }
+      if (img.parentNode) img.parentNode.innerHTML = bottleSVG(img.getAttribute("data-style"));
+    };
+    img.addEventListener("error", fallback);
+    if (img.complete && img.naturalWidth === 0) fallback();
+  });
+}
+function patchRecCard(c){
+  var card = $('.rec-card[data-rec-key="' + recKey(c) + '"]', $("#recs-body"));
+  if (!card) return;
+  var thumb = $("[data-rec-thumb]", card);
+  if (thumb){ thumb.innerHTML = recThumbHTML(c); attachRecThumbFallbacks(card); }
+  var price = $("[data-rec-price]", card);
+  if (price) price.innerHTML = recPriceHTML(c);
+  var meta = $("[data-rec-meta]", card);
+  if (meta) meta.innerHTML = recMetaHTML(c);
+}
+function paintRecEnrichStatus(){
+  var el = $("#rec-enrich-status");
+  if (!el) return;
+  if (recEnrichRunning || recEnrichQueue.length)
+    el.textContent = "Pulling in bottle images and best prices for these picks…";
+  else if (navigator.onLine === false && recEnrichLoaded && recShown.some(function(item){
+      return recNeedsImage(item.c) || recNeedsPrice(item.c);
+    }))
+    el.textContent = "You're offline — bottle images and best prices will pull in when you're back online.";
+  else el.textContent = "";
+}
+function maybeEnrichRecommendations(){
+  if (!recEnrichLoaded || navigator.onLine === false) return;
+  var added = 0;
+  recShown.forEach(function(item){
+    var c = item.c, key = recKey(c);
+    if (recEnrichQueued[key]) return;
+    if (!recNeedsImage(c) && !recNeedsPrice(c)) return;
+    recEnrichQueued[key] = true;
+    recEnrichQueue.push(c);
+    added++;
+  });
+  paintRecEnrichStatus();
+  /* Refresh pending wording (e.g. back online after an offline open). */
+  if (added) recShown.forEach(function(item){ patchRecCard(item.c); });
+  if (recEnrichQueue.length && !recEnrichRunning) runRecEnrichQueue();
+}
+function runRecEnrichQueue(){
+  var c = recEnrichQueue.shift();
+  if (!c){ recEnrichRunning = false; paintRecEnrichStatus(); return; }
+  recEnrichRunning = true;
+  delete recEnrichQueued[recKey(c)];
+  paintRecEnrichStatus();
+  /* Picks changed while this waited (Show different bottles, Not for
+     me): don't spend searches on a bottle no longer shown. */
+  var stillShown = recShown.some(function(item){ return recKey(item.c) === recKey(c); });
+  if (!stillShown){ runRecEnrichQueue(); return; }
+  var e = recEnrichEntry(c);
+  var identity = { producer: c.producer, name: c.name, vintage: "",
+    grapes: c.grapes, style: c.style, region: c.region, country: c.country };
+  var jobs = [];
+  if (recNeedsImage(c)){
+    recEnrichSessionTried[recKey(c) + ":image"] = true;
+    jobs.push(findBraveImageDetailed(identity, 1).then(function(r){
+      if (r.official){
+        e.photo = r.official.officialPhoto;
+        e.source = r.official.officialSource;
+        e.sourceUrl = r.official.officialSourceUrl;
+        e.label = r.official.officialLabel;
+        e.imageTriedAt = null;
+      } else if (r.searched && !r.candidateCount){
+        e.imageTriedAt = todayISO();
+      }
+      e.updatedAt = Date.now();
+      saveRecEnrichment(); patchRecCard(c);
+    }).catch(function(){}));
+  }
+  if (recNeedsPrice(c)){
+    recEnrichSessionTried[recKey(c) + ":price"] = true;
+    jobs.push(searchWeb(recDisplayName(c) + " wine buy price UK").then(function(results){
+      var best = bestPriceFromResults(results, identity);
+      if (best){
+        e.price = best.price;
+        e.priceSource = best.source;
+        e.priceUrl = best.sourceUrl;
+        e.priceAt = todayISO();
+        e.priceCount = best.count;
+        e.priceDirect = best.direct;
+        e.priceTriedAt = null;
+      } else if (!num(e.price)){
+        e.priceTriedAt = todayISO();
+      }
+      e.updatedAt = Date.now();
+      saveRecEnrichment(); patchRecCard(c);
+    }).catch(function(){}));
+  }
+  Promise.all(jobs).then(function(){
+    patchRecCard(c);
+    return delay(900);
+  }).then(runRecEnrichQueue);
+}
+window.addEventListener("online", function(){ maybeEnrichRecommendations(); });
 function renderRecommendations(){
   var el = $("#recs-body");
   if (!el) return;
@@ -4112,9 +4403,8 @@ function renderRecommendations(){
           : "A dependable " + c.style.toLowerCase() + " to start with, easy to find in the UK.");
       if (reasons.length < 2 && !counts.ratedDrinks)
         reasons.push("Rate what you drink and picks like this will get personal.");
-      var priceQuery = encodeURIComponent(recDisplayName(c) + " wine price buy UK");
-      return '<article class="rec-card"><div class="top">'
-        + '<span class="thumb">' + bottleSVG(c.style) + '</span><div>'
+      return '<article class="rec-card" data-rec-key="' + esc(recKey(c)) + '"><div class="top">'
+        + '<span class="thumb" data-rec-thumb>' + recThumbHTML(c) + '</span><div>'
         + '<span class="badges" style="margin:0;padding:0">'
         + '<span class="badge ' + (item.stretch ? "stretch" : "match") + '">' +
           esc(recMatchLabel(profile, item, idx)) + '</span>'
@@ -4130,14 +4420,15 @@ function renderRecommendations(){
         + '<ul class="why">' + reasons.slice(0, 3).map(function(r){
             return '<li>' + esc(r) + '</li>';
           }).join("") + '</ul>'
+        + '<p class="rec-meta" data-rec-meta>' + recMetaHTML(c) + '</p>'
         + '<div class="actions-row">'
         + '<button class="btn primary small" type="button" data-rec-add="' + idx + '">Add to wishlist</button>'
-        + '<a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' +
-          priceQuery + '">Check price ↗</a>'
+        + '<span data-rec-price>' + recPriceHTML(c) + '</span>'
         + '<button class="btn small" type="button" data-rec-hide="' + idx + '">Not for me</button>'
         + '</div></article>';
     }).join("") + '</div>';
   }
+  html += '<p class="status" id="rec-enrich-status" role="status"></p>';
   html += '<div class="rec-foot">';
   if (selection.poolSize > picks.length)
     html += '<button class="btn" type="button" id="btn-rec-more">Show different bottles</button>';
@@ -4147,22 +4438,41 @@ function renderRecommendations(){
       '<button class="btn small" type="button" id="btn-rec-reset">Show hidden again</button></span>';
   html += '</div>';
   el.innerHTML = html;
+  attachRecThumbFallbacks(el);
+  paintRecEnrichStatus();
+  maybeEnrichRecommendations();
   $$("[data-rec-add]", el).forEach(function(btn){
     btn.addEventListener("click", function(){
       if (!ensureReady()) return;
       var item = recShown[+btn.getAttribute("data-rec-add")];
       if (!item) return;
       var c = item.c;
+      /* The pulled-in bottle image and best price travel with the wine
+         onto the wishlist, so neither has to be found all over again. */
+      var enrich = recEnrichEntry(c);
+      var enrichPhoto = safePhoto(enrich.photo);
       wines.unshift({
         id: uid(), name: c.name, producer: c.producer, vintage: "",
         region: c.region, country: c.country, style: c.style, grapes: c.grapes,
-        qty: 1, price: "", marketPrice: "", targetPrice: "", priceCheckedAt: null,
-        marketPriceAt: null, marketPriceSource: null, marketPriceUrl: null, priceHistory: [],
+        qty: 1, price: "", targetPrice: "",
+        marketPrice: num(enrich.price) ? String(num(enrich.price)) : "",
+        priceCheckedAt: enrich.priceAt || enrich.priceTriedAt || null,
+        marketPriceAt: num(enrich.price) ? (enrich.priceAt || todayISO()) : null,
+        marketPriceSource: num(enrich.price) ? (enrich.priceSource || null) : null,
+        marketPriceUrl: num(enrich.price) ? safeUrl(enrich.priceUrl) : null,
+        priceHistory: num(enrich.price)
+          ? [{ date: enrich.priceAt || todayISO(), price: num(enrich.price),
+              source: enrich.priceSource || null,
+              sourceUrl: safeUrl(enrich.priceUrl) }]
+          : [],
         boughtFrom: "", list: "wishlist",
         notes: "Recommended for you" +
           (item.reasons.length ? " — " + item.reasons[0] : "."),
-        photo: null, officialPhoto: null, officialSource: null,
-        officialSourceUrl: null, officialLabel: null,
+        photo: null,
+        officialPhoto: enrichPhoto,
+        officialSource: enrichPhoto ? (enrich.source || null) : null,
+        officialSourceUrl: enrichPhoto ? safeUrl(enrich.sourceUrl) : null,
+        officialLabel: enrichPhoto ? (enrich.label || "Bottle image") : null,
         facts: [], findings: [], drinks: [], addedAt: todayISO()
       });
       save(); render();
@@ -4378,6 +4688,12 @@ function init(){
     maybeAutoWatch();
     maybeAutoImages();
     shrinkSavedPhotos();
+    /* Cached recommendation images/prices load before any are pulled in,
+       so a bottle already fetched is never searched for again. */
+    loadRecEnrichment().then(function(){
+      recEnrichLoaded = true;
+      renderRecommendations();
+    });
   });
 }
 init();
