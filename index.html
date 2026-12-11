@@ -144,6 +144,31 @@
   .price-history li{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)}
   .price-history li:last-child{border-bottom:0}
 
+  /* Recommendations */
+  .taste-chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+  .taste-chips .badge{font-size:.88rem;padding:5px 13px;color:var(--text)}
+  .taste-chips .badge b{color:var(--gold-bright);font-weight:700}
+  .confidence{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 16px;color:var(--dim);font-size:.94rem}
+  .confidence .track{flex:1 1 140px;height:8px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+  .confidence .fill{height:100%;background:var(--gold);border-radius:999px}
+  .rec-grid{display:grid;gap:14px}
+  @media(min-width:760px){.rec-grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:1020px){.rec-grid{grid-template-columns:1fr 1fr 1fr}}
+  .rec-card{display:flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--border);border-radius:16px;padding:14px}
+  .rec-card .top{display:flex;gap:13px;align-items:stretch}
+  .rec-card .thumb{width:64px;min-height:96px}
+  .rec-card h3{font-family:var(--serif);font-size:1.22rem;line-height:1.2;margin:2px 0 4px;font-weight:600}
+  .rec-card .meta{color:var(--dim);font-size:.93rem}
+  .rec-card .descriptor{color:var(--dim);font-style:italic;margin:11px 0 0;font-size:.96rem}
+  .rec-card .why{margin:9px 0 0;padding-left:18px;color:var(--dim);font-size:.95rem}
+  .rec-card .why li{margin:4px 0}
+  .rec-card .badges{margin-top:0;padding-top:8px}
+  .badge.match{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+  .badge.stretch{border-color:var(--gold);color:var(--gold-bright);font-weight:700}
+  .rec-card .actions-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .rec-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .rec-foot .status{margin:0}
+
   /* Backup panel */
   .panel{margin-top:30px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px}
   .panel h2{font-family:var(--serif);font-size:1.45rem;margin:0 0 6px;font-weight:600}
@@ -330,6 +355,12 @@
     </div>
     <button class="btn primary" id="btn-tonight" type="button">Pick a bottle</button>
     <div class="tonight-result" id="tonight-result" data-dynamic aria-live="polite"></div>
+  </section>
+
+  <section class="feature" aria-labelledby="recs-h">
+    <h2 id="recs-h">Bottles you may like</h2>
+    <p class="lede">Recommendations worked out from what you've rated and drunk — your ratings, tasting notes, grapes, regions and styles. Bottles already in your cellar, finished or on your wishlist are left out, and the picks sharpen every time you rate another bottle.</p>
+    <div id="recs-body" data-dynamic aria-live="polite"></div>
   </section>
 
   <div class="feature-grid">
@@ -995,7 +1026,10 @@ var GRAPES = [
   ["Glera","Sparkling"],["Vermentino","White"],["Fiano","White"],["Greco","White"],
   ["Cortese","White"],["Garganega","White"],["Trebbiano","White"],["Macabeo","White"],
   ["Xarel·lo","White"],["Parellada","White"],["Torrontés","White"],["Colombard","White"],
-  ["Melon de Bourgogne","White"],["Aligoté","White"],["Marsanne","White"],["Roussanne","White"]
+  ["Melon de Bourgogne","White"],["Aligoté","White"],["Marsanne","White"],["Roussanne","White"],
+  ["Touriga Franca","Red"],["Tinta Roriz","Red"],["Negroamaro","Red"],["Petite Sirah","Red"],
+  ["Graciano","Red"],["Mazuelo","Red"],["Rondinella","Red"],["Picpoul","White"],
+  ["Assyrtiko","White"],["Palomino","Fortified"],["Pedro Ximénez","Fortified"]
 ];
 var REGIONS = [
   ["Aconcagua Valley","Chile","Aconcagua"],["Casablanca Valley","Chile","Casablanca"],
@@ -3180,9 +3214,708 @@ $$("#occasion .chip").forEach(function(chip){
   });
 });
 $("#btn-tonight").addEventListener("click", function(){ pickTonight(false); });
+
+/* ---------- bottles you may like (recommendations) ----------
+   A taste profile is built on the device from the wines already here:
+   each rated bottle pushes its grapes, region, country, style, producer
+   and character traits up or down according to the rating, words in the
+   tasting notes add trait evidence ("smooth", "dark fruit", "too oaky"),
+   and bottles in the cellar or on the wishlist count as a weak interest
+   signal until they're drunk and rated. A curated catalogue of real,
+   widely available bottles is scored against that profile; anything
+   already in the cellar, finished or wishlisted is excluded, picks are
+   spread across grapes and regions, and every card says why it fits in
+   terms of the user's own wines. No prices or scores are claimed for the
+   recommendations — the price link checks the current UK price. */
+var TRAIT_LABELS = {
+  "bold":"bold, full-bodied wines", "smooth":"smooth, soft wines",
+  "firm":"firm tannins", "light":"light, delicate wines",
+  "dark-fruit":"dark fruit", "red-fruit":"red fruit",
+  "citrus":"citrus freshness", "tropical":"tropical fruit",
+  "stone-fruit":"stone fruit", "orchard":"apple and pear fruit",
+  "floral":"floral notes", "herbal":"herbal notes", "spicy":"spice",
+  "earthy":"earthy notes", "oaky":"oak and vanilla",
+  "fresh":"fresh, crisp wines", "creamy":"a creamy texture",
+  "mineral":"minerality", "smoky":"smoky notes",
+  "chocolate":"chocolate and coffee notes", "ripe":"ripe, jammy fruit",
+  "juicy":"juicy fruit", "nutty":"nutty, brioche notes",
+  "sweet":"a touch of sweetness", "dry":"a bone-dry style"
+};
+var TRAIT_WORDS = {
+  "bold":["full bodied","bold","powerful","big wine","concentrated","weighty"],
+  "smooth":["smooth","silky","velvety","soft tannins","rounded","mellow","easy drinking","easy to drink"],
+  "firm":["firm tannins","grippy","tannic","harsh tannins","drying","structured","chewy"],
+  "light":["light bodied","delicate","elegant","lightweight","thin"],
+  "dark-fruit":["dark fruit","blackberry","blackcurrant","cassis","black cherry","plum","dark cherry"],
+  "red-fruit":["red fruit","strawberry","raspberry","red cherry","cranberry"],
+  "citrus":["citrus","lemon","lime","grapefruit","zesty","zest"],
+  "tropical":["tropical","pineapple","mango","passion fruit","passionfruit"],
+  "stone-fruit":["stone fruit","peach","apricot","nectarine"],
+  "orchard":["apple","pear","quince"],
+  "floral":["floral","blossom","violet","rose petal","perfumed"],
+  "herbal":["herbal","herbs","grassy","green pepper","eucalyptus","mint","leafy"],
+  "spicy":["spicy","spice","black pepper","white pepper","peppery","clove","cinnamon","liquorice","licorice"],
+  "earthy":["earthy","earth","leather","tobacco","forest floor","mushroom","savoury","savory","farmyard"],
+  "oaky":["oaky","oak","vanilla","toasty","toast","cedar","coconut","smoky oak"],
+  "fresh":["fresh","crisp","lively","bright","refreshing","good acidity","high acidity","mouthwatering","mouth watering"],
+  "creamy":["creamy","buttery","butter","creamy texture","oily"],
+  "mineral":["mineral","minerality","flint","slate","chalky","saline","wet stone"],
+  "smoky":["smoky","smoke","charred"],
+  "chocolate":["chocolate","cocoa","coffee","mocha"],
+  "ripe":["jammy","ripe","raisin","prune","baked fruit","sweet fruit"],
+  "juicy":["juicy","fruit forward","fruity","fruit driven"],
+  "nutty":["nutty","almond","hazelnut","brioche","yeasty","toasted bread","biscuity"],
+  "sweet":["sweet","honeyed","honey","off dry","semi sweet"],
+  "dry":["bone dry","very dry","dry finish","dry style"]
+};
+var GRAPE_TRAITS = {
+  "Malbec":["bold","dark-fruit","smooth","spicy"],
+  "Cabernet Sauvignon":["bold","dark-fruit","firm","oaky","herbal"],
+  "Cabernet Franc":["red-fruit","herbal","fresh","firm"],
+  "Merlot":["smooth","dark-fruit","red-fruit","oaky"],
+  "Pinot Noir":["light","red-fruit","earthy","smooth"],
+  "Syrah":["bold","dark-fruit","spicy","smoky"],
+  "Shiraz":["bold","dark-fruit","spicy","chocolate"],
+  "Grenache":["ripe","red-fruit","spicy","smooth"],
+  "Garnacha":["ripe","red-fruit","spicy","smooth"],
+  "Tempranillo":["red-fruit","earthy","oaky","spicy"],
+  "Sangiovese":["red-fruit","herbal","fresh","earthy"],
+  "Nebbiolo":["firm","red-fruit","floral","earthy"],
+  "Barbera":["red-fruit","fresh","juicy"],
+  "Montepulciano":["dark-fruit","smooth","earthy"],
+  "Primitivo":["ripe","dark-fruit","smooth","juicy"],
+  "Zinfandel":["bold","ripe","spicy","dark-fruit"],
+  "Petit Verdot":["bold","dark-fruit","firm","floral"],
+  "Mourvèdre":["earthy","dark-fruit","firm","spicy"],
+  "Monastrell":["ripe","dark-fruit","earthy"],
+  "Carignan":["red-fruit","spicy","earthy"],
+  "Cinsault":["light","red-fruit","floral","fresh"],
+  "Pinotage":["dark-fruit","smoky","earthy","bold"],
+  "Carmenère":["dark-fruit","spicy","herbal","smooth"],
+  "Tannat":["bold","firm","dark-fruit"],
+  "Touriga Nacional":["bold","dark-fruit","floral","firm"],
+  "Touriga Franca":["dark-fruit","floral","smooth"],
+  "Tinta Roriz":["red-fruit","earthy","spicy"],
+  "Nero d'Avola":["dark-fruit","ripe","smooth","spicy"],
+  "Aglianico":["firm","dark-fruit","earthy","smoky"],
+  "Corvina":["red-fruit","fresh","earthy"],
+  "Gamay":["light","red-fruit","fresh","juicy"],
+  "Negroamaro":["dark-fruit","ripe","earthy","smooth"],
+  "Chardonnay":["creamy","stone-fruit","oaky","citrus"],
+  "Sauvignon Blanc":["fresh","citrus","herbal","tropical"],
+  "Riesling":["fresh","citrus","mineral","floral"],
+  "Pinot Grigio":["fresh","orchard","citrus","light"],
+  "Pinot Gris":["stone-fruit","floral","creamy"],
+  "Chenin Blanc":["stone-fruit","fresh","creamy","tropical"],
+  "Viognier":["stone-fruit","floral","creamy","tropical"],
+  "Gewürztraminer":["floral","tropical","spicy","stone-fruit"],
+  "Albariño":["fresh","citrus","stone-fruit","mineral"],
+  "Verdejo":["fresh","citrus","herbal","tropical"],
+  "Godello":["stone-fruit","citrus","mineral","fresh"],
+  "Grüner Veltliner":["fresh","citrus","herbal","mineral"],
+  "Sémillon":["creamy","citrus","nutty"],
+  "Muscat":["floral","tropical","sweet"],
+  "Moscato":["floral","sweet","juicy"],
+  "Glera":["fresh","orchard","floral","juicy"],
+  "Vermentino":["fresh","citrus","herbal","mineral"],
+  "Fiano":["stone-fruit","nutty","mineral"],
+  "Cortese":["fresh","citrus","orchard","mineral"],
+  "Garganega":["orchard","floral","mineral","fresh"],
+  "Torrontés":["floral","tropical","citrus","fresh"],
+  "Melon de Bourgogne":["fresh","mineral","citrus","light"],
+  "Picpoul":["fresh","citrus","mineral","light"],
+  "Assyrtiko":["fresh","mineral","citrus","firm"],
+  "Palomino":["dry","nutty","mineral"],
+  "Pedro Ximénez":["sweet","ripe","nutty"]
+};
+var STYLE_TRAITS = {
+  "Red":[], "White":["fresh"], "Rosé":["fresh","red-fruit"],
+  "Sparkling":["fresh","nutty"], "Orange":["stone-fruit","earthy"],
+  "Fortified":["sweet","nutty"], "Other":[]
+};
+/* [producer, name, region, country, style, grapes, traits, tier, appeal, descriptor]
+   tier: 1 everyday, 2 mid-range, 3 special bottle. appeal: how dependable
+   and easy to find in the UK it is, used only to order near-equal matches. */
+var REC_CATALOGUE = [
+  ["Catena","Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit smooth spicy",1,9,"Ripe blackberry and plum with soft, rounded tannins."],
+  ["Alamos","Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit smooth juicy",1,8,"Generous dark fruit, smooth and easy to enjoy."],
+  ["Zuccardi","Serie A Malbec","Uco Valley","Argentina","Red","Malbec","bold dark-fruit fresh floral",1,7,"Dark fruit with a fresher, floral lift from high vineyards."],
+  ["Doña Paula","Estate Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit spicy herbal",1,7,"Black fruit, spice and a savoury herbal edge."],
+  ["Trapiche","Broquel Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit smooth oaky",1,7,"Plush dark fruit with vanilla oak."],
+  ["Viña Cobos","Felino Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit smooth chocolate",2,7,"Rich black fruit with a cocoa finish."],
+  ["Kaiken","Ultra Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit spicy firm",2,6,"A more structured, serious Malbec."],
+  ["Achaval Ferrer","Malbec","Mendoza","Argentina","Red","Malbec","bold dark-fruit firm floral",2,6,"Intense dark fruit, violet notes and firm tannins."],
+  ["Norton","Privada","Mendoza","Argentina","Red","Malbec, Cabernet Sauvignon, Merlot","bold dark-fruit firm oaky",2,6,"A Bordeaux-style blend led by Malbec."],
+  ["Montes","Alpha Cabernet Sauvignon","Colchagua Valley","Chile","Red","Cabernet Sauvignon","bold dark-fruit firm oaky herbal",2,7,"Cassis, cedar and firm, polished tannins."],
+  ["Concha y Toro","Marques de Casa Concha Cabernet Sauvignon","Maipo Valley","Chile","Red","Cabernet Sauvignon","bold dark-fruit firm oaky",2,7,"Classic Maipo Cabernet: cassis, mint and cedar."],
+  ["Errazuriz","Max Cabernet Sauvignon","Aconcagua Valley","Chile","Red","Cabernet Sauvignon","bold dark-fruit firm herbal",2,7,"Dark fruit with a herbal, savoury edge."],
+  ["Santa Rita","Medalla Real Cabernet Sauvignon","Maipo Valley","Chile","Red","Cabernet Sauvignon","bold dark-fruit oaky smooth",2,6,"Ripe cassis and vanilla, smoother in style."],
+  ["Cousiño-Macul","Antiguas Reservas Cabernet Sauvignon","Maipo Valley","Chile","Red","Cabernet Sauvignon","bold dark-fruit herbal firm",1,6,"Old-school Cabernet with herbal, earthy notes."],
+  ["Montes","Alpha Carmenère","Colchagua Valley","Chile","Red","Carmenère","bold dark-fruit spicy herbal smooth",2,7,"Dark fruit, sweet spice and soft tannins."],
+  ["Errazuriz","Max Carmenère","Aconcagua Valley","Chile","Red","Carmenère","dark-fruit spicy smooth herbal",2,6,"Plum, pepper spice and a smooth finish."],
+  ["Penfolds","Bin 28 Shiraz","South Australia","Australia","Red","Shiraz","bold dark-fruit spicy oaky chocolate",2,9,"Big, warm Shiraz with chocolate and spice."],
+  ["Torbreck","Woodcutter's Shiraz","Barossa Valley","Australia","Red","Shiraz","bold dark-fruit smooth spicy",2,7,"Plush Barossa fruit with a smooth texture."],
+  ["Two Hands","Gnarly Dudes Shiraz","Barossa Valley","Australia","Red","Shiraz","bold dark-fruit smooth chocolate",2,6,"Rich black fruit and cocoa."],
+  ["d'Arenberg","The Footbolt Shiraz","McLaren Vale","Australia","Red","Shiraz","bold dark-fruit earthy spicy",1,7,"Dark fruit with earthy, savoury depth."],
+  ["Vasse Felix","Filius Cabernet Sauvignon","Margaret River","Australia","Red","Cabernet Sauvignon","dark-fruit firm herbal fresh",2,6,"Fresher, more elegant Cabernet with herbal notes."],
+  ["Guigal","Côtes du Rhône","Rhône Valley","France","Red","Syrah, Grenache, Mourvèdre","dark-fruit spicy earthy smooth",1,9,"The benchmark Côtes du Rhône: dark fruit, spice, earth."],
+  ["Perrin","Réserve Côtes du Rhône","Rhône Valley","France","Red","Grenache, Syrah, Mourvèdre","red-fruit spicy earthy smooth",1,7,"Warm red fruit and garrigue herbs."],
+  ["Château de Beaucastel","Coudoulet de Beaucastel","Rhône Valley","France","Red","Grenache, Mourvèdre, Syrah","dark-fruit spicy earthy firm",2,6,"A step up in Rhône depth and structure."],
+  ["Ridge","Three Valleys","Sonoma County","United States","Red","Zinfandel blend","bold ripe dark-fruit spicy",2,7,"Ripe Zinfandel fruit with real freshness."],
+  ["Seghesio","Sonoma Zinfandel","Sonoma County","United States","Red","Zinfandel","bold ripe red-fruit spicy",2,6,"Juicy red and black fruit with pepper spice."],
+  ["Chateau Ste. Michelle","Cabernet Sauvignon","Columbia Valley","United States","Red","Cabernet Sauvignon","dark-fruit smooth oaky herbal",1,7,"Smooth, approachable Cabernet with vanilla oak."],
+  ["Columbia Crest","H3 Cabernet Sauvignon","Horse Heaven Hills","United States","Red","Cabernet Sauvignon","dark-fruit smooth oaky ripe",1,6,"Ripe, soft and generously oaked."],
+  ["Kanonkop","Kadette Cape Blend","Stellenbosch","South Africa","Red","Pinotage, Cabernet Sauvignon, Merlot","bold dark-fruit smoky firm",1,7,"Smoky dark fruit with a firm backbone."],
+  ["Meerlust","Rubicon","Stellenbosch","South Africa","Red","Cabernet Sauvignon blend","bold dark-fruit firm earthy oaky",3,7,"A Bordeaux-style blend built to age."],
+  ["La Rioja Alta","Viña Alberdi Reserva","Rioja","Spain","Red","Tempranillo","red-fruit oaky earthy smooth",2,8,"Traditional Rioja: red fruit, vanilla and leather."],
+  ["Muga","Reserva","Rioja","Spain","Red","Tempranillo, Garnacha","red-fruit spicy oaky earthy",2,8,"Balanced Rioja with spice and polished oak."],
+  ["CVNE","Imperial Reserva","Rioja","Spain","Red","Tempranillo, Graciano","red-fruit earthy oaky firm",2,7,"Elegant, savoury Rioja with ageing potential."],
+  ["Emilio Moro","Emilio Moro","Ribera del Duero","Spain","Red","Tempranillo","bold dark-fruit firm oaky",2,7,"Darker and bolder than Rioja, with firm tannins."],
+  ["Antinori","Pèppoli Chianti Classico","Tuscany","Italy","Red","Sangiovese","red-fruit herbal fresh earthy",2,7,"Bright cherry fruit and herbal freshness."],
+  ["Frescobaldi","Nipozzano Chianti Rufina Riserva","Tuscany","Italy","Red","Sangiovese","red-fruit earthy firm spicy",2,6,"Savoury, structured Chianti with spice."],
+  ["Allegrini","Palazzo della Torre","Valpolicella","Italy","Red","Corvina, Rondinella","dark-fruit ripe smooth spicy",2,7,"Rich, smooth Valpolicella with dried-fruit depth."],
+  ["Planeta","Plumbago","Sicily","Italy","Red","Nero d'Avola","dark-fruit ripe smooth spicy",2,6,"Sun-ripened Sicilian dark fruit, smooth and warm."],
+  ["Donnafugata","Sherazade","Sicily","Italy","Red","Nero d'Avola","red-fruit dark-fruit smooth floral",1,6,"Fragrant, juicy and easy-going."],
+  ["Tormaresca","Neprica","Puglia","Italy","Red","Negroamaro, Primitivo, Cabernet Sauvignon","dark-fruit ripe smooth spicy",1,6,"Warm, ripe southern Italian red."],
+  ["Cantine San Marzano","Il Pumo Primitivo","Puglia","Italy","Red","Primitivo","ripe dark-fruit smooth juicy",1,6,"Jammy dark fruit, soft and generous."],
+  ["Quinta do Crasto","Crasto Superior","Douro Valley","Portugal","Red","Touriga Nacional blend","bold dark-fruit floral firm",2,6,"Dark Douro fruit with violet perfume."],
+  ["Casa Ferreirinha","Papa Figos","Douro Valley","Portugal","Red","Touriga Nacional blend","dark-fruit floral smooth spicy",1,6,"Smooth Douro red with floral lift."],
+  ["Louis Jadot","Bourgogne Pinot Noir","Burgundy","France","Red","Pinot Noir","light red-fruit earthy fresh",2,7,"Delicate red fruit with an earthy edge."],
+  ["Joseph Drouhin","Laforêt Bourgogne Pinot Noir","Burgundy","France","Red","Pinot Noir","light red-fruit floral fresh",2,6,"Fine, fragrant Pinot Noir."],
+  ["Cloudy Bay","Pinot Noir","Marlborough","New Zealand","Red","Pinot Noir","red-fruit earthy smooth spicy",3,7,"Silky Pinot with spice and forest-floor notes."],
+  ["Felton Road","Bannockburn Pinot Noir","Central Otago","New Zealand","Red","Pinot Noir","red-fruit earthy floral firm",3,6,"Serious, structured Central Otago Pinot."],
+  ["Au Bon Climat","Santa Barbara County Pinot Noir","California","United States","Red","Pinot Noir","red-fruit earthy spicy smooth",2,6,"Elegant Californian Pinot with savoury spice."],
+  ["Erath","Oregon Pinot Noir","Oregon","United States","Red","Pinot Noir","red-fruit fresh earthy light",2,6,"Bright, fresh Oregon Pinot."],
+  ["Jean-Paul Brun","L'Ancien Beaujolais","Beaujolais","France","Red","Gamay","light red-fruit fresh earthy",1,6,"Proper Beaujolais: crunchy red fruit, lightly earthy."],
+  ["Domaine Dupeuble","Beaujolais","Beaujolais","France","Red","Gamay","light red-fruit juicy fresh",1,6,"Juicy, chillable Gamay."],
+  ["Château Musar","Red","Bekaa Valley","Lebanon","Red","Cabernet Sauvignon, Cinsault","earthy spicy dark-fruit firm",3,6,"Distinctive, savoury and made to age."],
+  ["Cloudy Bay","Sauvignon Blanc","Marlborough","New Zealand","White","Sauvignon Blanc","fresh citrus tropical herbal",2,9,"The original Marlborough style: citrus, passion fruit, herbs."],
+  ["Villa Maria","Private Bin Sauvignon Blanc","Marlborough","New Zealand","White","Sauvignon Blanc","fresh citrus tropical juicy",1,8,"Bright, juicy and dependable."],
+  ["Dog Point","Sauvignon Blanc","Marlborough","New Zealand","White","Sauvignon Blanc","fresh citrus herbal mineral",2,6,"A more restrained, mineral Marlborough Sauvignon."],
+  ["Pascal Jolivet","Sancerre","Sancerre","France","White","Sauvignon Blanc","fresh citrus mineral herbal",2,7,"Crisp Loire Sauvignon with chalky minerality."],
+  ["Henri Bourgeois","Les Baronnes Sancerre","Sancerre","France","White","Sauvignon Blanc","fresh citrus mineral floral",2,6,"Fine, floral Sancerre."],
+  ["Paco & Lola","Albariño","Rías Baixas","Spain","White","Albariño","fresh citrus stone-fruit mineral",1,7,"Citrus, peach and a saline finish."],
+  ["La Val","Albariño","Rías Baixas","Spain","White","Albariño","fresh citrus orchard mineral",1,6,"Crisp Albariño with apple and citrus."],
+  ["José Pariente","Verdejo","Rueda","Spain","White","Verdejo","fresh citrus herbal tropical",1,6,"Herbal, citrusy Rueda white."],
+  ["Valdesil","Godello","Valdeorras","Spain","White","Godello","stone-fruit citrus mineral fresh",1,6,"Textured Galician white with stone fruit."],
+  ["Domaine Laroche","Chablis","Chablis","France","White","Chardonnay","fresh mineral citrus orchard",2,7,"Unoaked Chardonnay: citrus, apple and stone."],
+  ["William Fèvre","Chablis","Chablis","France","White","Chardonnay","fresh mineral citrus floral",2,7,"Precise, mineral Chablis."],
+  ["Rombauer","Chardonnay","Carneros","United States","White","Chardonnay","creamy stone-fruit oaky tropical",3,7,"Rich, buttery Californian Chardonnay."],
+  ["Kendall-Jackson","Vintner's Reserve Chardonnay","California","United States","White","Chardonnay","creamy tropical oaky smooth",1,7,"Soft, tropical and generously oaked."],
+  ["Kumeu River","Village Chardonnay","Kumeu","New Zealand","White","Chardonnay","fresh citrus stone-fruit mineral",2,6,"Burgundy-like Chardonnay at a friendlier price."],
+  ["Shaw and Smith","M3 Chardonnay","Adelaide Hills","Australia","White","Chardonnay","fresh stone-fruit mineral creamy",2,6,"Fine, modern Australian Chardonnay."],
+  ["Vasse Felix","Filius Chardonnay","Margaret River","Australia","White","Chardonnay","fresh citrus stone-fruit creamy",2,6,"Citrus and stone fruit with gentle creaminess."],
+  ["Errazuriz","Max Chardonnay","Aconcagua Valley","Chile","White","Chardonnay","stone-fruit citrus creamy fresh",2,6,"Ripe stone fruit kept fresh by coastal air."],
+  ["Catena","Appellation Chardonnay","Mendoza","Argentina","White","Chardonnay","stone-fruit citrus creamy mineral",1,6,"High-altitude Chardonnay with a mineral streak."],
+  ["Hamilton Russell","Chardonnay","Hemel-en-Aarde","South Africa","White","Chardonnay","fresh citrus mineral creamy",3,6,"Elegant, Burgundy-inspired Chardonnay."],
+  ["Dr. Loosen","Dr. L Riesling","Mosel","Germany","White","Riesling","fresh citrus stone-fruit sweet",1,7,"Off-dry Mosel Riesling: citrus, peach, lightness."],
+  ["Grosset","Polish Hill Riesling","Clare Valley","Australia","White","Riesling","fresh citrus mineral dry",3,6,"Bone-dry, limey and built to age."],
+  ["Pewsey Vale","Riesling","Eden Valley","Australia","White","Riesling","fresh citrus floral mineral",1,6,"Dry Australian Riesling with floral lift."],
+  ["Trimbach","Riesling","Alsace","France","White","Riesling","fresh citrus mineral dry",2,7,"Dry, precise Alsace Riesling."],
+  ["Ken Forrester","Old Vine Reserve Chenin Blanc","Stellenbosch","South Africa","White","Chenin Blanc","stone-fruit creamy fresh tropical",2,6,"Rich, textured Chenin with stone fruit."],
+  ["Kleine Zalze","Cellar Selection Chenin Blanc","Stellenbosch","South Africa","White","Chenin Blanc","tropical citrus fresh juicy",1,6,"Juicy, tropical Chenin for everyday drinking."],
+  ["Yalumba","Y Series Viognier","South Australia","Australia","White","Viognier","stone-fruit floral creamy tropical",1,6,"Apricot, blossom and a creamy texture."],
+  ["d'Arenberg","The Hermit Crab","McLaren Vale","Australia","White","Viognier, Marsanne","stone-fruit floral creamy citrus",1,6,"Aromatic Rhône-style white blend."],
+  ["Santa Margherita","Pinot Grigio","Alto Adige","Italy","White","Pinot Grigio","fresh orchard citrus floral",2,7,"The benchmark Pinot Grigio: pear, apple, blossom."],
+  ["Alois Lageder","Pinot Grigio","Alto Adige","Italy","White","Pinot Grigio","fresh orchard mineral floral",2,6,"Mineral, alpine Pinot Grigio."],
+  ["Domäne Wachau","Terrassen Federspiel Grüner Veltliner","Wachau","Austria","White","Grüner Veltliner","fresh citrus herbal mineral",1,6,"Citrus, white pepper and herbs."],
+  ["Gaia","Thalassitis Assyrtiko","Santorini","Greece","White","Assyrtiko","fresh mineral citrus herbal",2,6,"Volcanic, saline and intensely fresh."],
+  ["Argiolas","Costamolino Vermentino","Sardinia","Italy","White","Vermentino","fresh citrus herbal mineral",1,6,"Mediterranean herbs, citrus and sea air."],
+  ["Pieropan","Soave Classico","Veneto","Italy","White","Garganega","fresh orchard floral mineral",2,6,"Almond blossom, pear and minerality."],
+  ["Broglia","Gavi del Comune di Gavi La Meirana","Piedmont","Italy","White","Cortese","fresh citrus orchard mineral",2,6,"Crisp Gavi with citrus and white flowers."],
+  ["Colomé","Torrontés","Salta","Argentina","White","Torrontés","floral tropical citrus fresh",1,6,"Highly aromatic: jasmine, lychee, citrus."],
+  ["Trimbach","Gewürztraminer","Alsace","France","White","Gewürztraminer","floral tropical spicy stone-fruit",2,6,"Rose, lychee and spice."],
+  ["Domaine de la Pépière","Muscadet Sèvre et Maine","Loire Valley","France","White","Melon de Bourgogne","fresh mineral citrus light",1,6,"Light, saline and made for seafood."],
+  ["Domaine Félines Jourdan","Picpoul de Pinet","Languedoc","France","White","Picpoul","fresh citrus mineral light",1,7,"Crisp, lemony southern French white."],
+  ["Château d'Esclans","Whispering Angel","Provence","France","Rosé","Grenache, Cinsault","fresh red-fruit citrus floral",2,9,"Pale, dry Provence rosé with red berries."],
+  ["Miraval","Rosé","Provence","France","Rosé","Cinsault, Grenache","fresh red-fruit stone-fruit mineral",2,7,"Elegant Provence rosé with a mineral finish."],
+  ["Minuty","M de Minuty","Provence","France","Rosé","Grenache, Cinsault","fresh red-fruit citrus juicy",2,7,"Bright, juicy Provence rosé."],
+  ["Gérard Bertrand","Côte des Roses","Languedoc","France","Rosé","Grenache, Cinsault, Syrah","fresh red-fruit floral stone-fruit",1,7,"Floral, fruity Languedoc rosé."],
+  ["Nyetimber","Classic Cuvée","Sussex","England","Sparkling","Chardonnay, Pinot Noir","fresh citrus nutty mineral",3,8,"English sparkling with brioche and citrus."],
+  ["Ridgeview","Bloomsbury","Sussex","England","Sparkling","Chardonnay, Pinot Noir","fresh citrus orchard nutty",2,7,"Bright English fizz with apple and citrus."],
+  ["Gusbourne","Brut Reserve","Kent","England","Sparkling","Chardonnay, Pinot Noir","fresh citrus orchard nutty",3,6,"Refined Kent sparkling wine."],
+  ["Bollinger","Special Cuvée","Champagne","France","Sparkling","Pinot Noir, Chardonnay","nutty orchard creamy fresh",3,9,"Rich, Pinot-led Champagne with brioche depth."],
+  ["Pol Roger","Brut Réserve","Champagne","France","Sparkling","Pinot Noir, Chardonnay","fresh citrus nutty floral",3,8,"Balanced, elegant Champagne."],
+  ["Taittinger","Brut Réserve","Champagne","France","Sparkling","Chardonnay, Pinot Noir","fresh citrus floral nutty",3,8,"Chardonnay-led, floral and fine."],
+  ["Bisol","Crede Prosecco Superiore","Veneto","Italy","Sparkling","Glera","fresh orchard floral juicy",2,6,"A step up in Prosecco: pear, blossom, freshness."],
+  ["Mionetto","Prosecco DOC Treviso Brut","Veneto","Italy","Sparkling","Glera","fresh orchard citrus juicy",1,7,"Dry, fruity everyday Prosecco."],
+  ["Gramona","Imperial Cava","Penedès","Spain","Sparkling","Xarel·lo, Macabeo","fresh citrus nutty mineral",2,6,"Serious Cava with brioche and citrus."],
+  ["Codorníu","Anna de Codorníu Cava","Penedès","Spain","Sparkling","Chardonnay, Macabeo","fresh orchard citrus creamy",1,6,"Soft, fruity Cava."],
+  ["Langlois-Chateau","Crémant de Loire Brut","Loire Valley","France","Sparkling","Chenin Blanc, Chardonnay","fresh orchard citrus nutty",1,6,"Champagne method, Loire fruit, friendlier price."],
+  ["Taylor's","10 Year Old Tawny Port","Douro Valley","Portugal","Fortified","Touriga Nacional blend","sweet nutty dark-fruit spicy",2,7,"Nutty, dried-fruit tawny Port."],
+  ["Graham's","Six Grapes Port","Douro Valley","Portugal","Fortified","Touriga Nacional blend","sweet dark-fruit chocolate ripe",1,7,"Rich, dark-fruited reserve Port."],
+  ["Lustau","East India Solera Sherry","Jerez","Spain","Fortified","Palomino, Pedro Ximénez","sweet nutty earthy spicy",2,6,"Sweet, nutty sherry with dried fruit."],
+  ["González Byass","Tío Pepe Fino","Jerez","Spain","Fortified","Palomino","dry nutty mineral fresh",1,7,"Bone-dry fino: almond, salt and freshness."]
+].map(function(a){
+  return { producer:a[0], name:a[1], region:a[2], country:a[3], style:a[4],
+    grapes:a[5], traits:a[6].split(" "), tier:a[7], appeal:a[8], descriptor:a[9] };
+});
+function recKey(c){ return fold(c.producer + " " + c.name); }
+function recDisplayName(c){
+  var p = fold(c.producer), n = fold(c.name);
+  if (n === p || n.indexOf(p + " ") === 0) return c.name;
+  return c.producer + " " + c.name;
+}
+var recDismissed = [];
+try {
+  var recRaw = localStorage.getItem("wine-cellar-rec-dismissed");
+  if (recRaw){ var recParsed = JSON.parse(recRaw); if (Array.isArray(recParsed)) recDismissed = recParsed; }
+} catch(e){}
+var recSkip = {}, recShown = [];
+function saveRecDismissed(){
+  try { localStorage.setItem("wine-cellar-rec-dismissed", JSON.stringify(recDismissed)); } catch(e){}
+}
+function wineGrapeShares(w){
+  var blend = (w.facts || []).filter(function(f){ return f.label === "Grape blend"; })[0];
+  if (blend){
+    var parts = [], total = 0;
+    String(blend.value).split(/[·,]/).forEach(function(part){
+      var g = grapesInText(part)[0];
+      var m = part.match(/(\d+(?:\.\d+)?)\s*%/);
+      if (g && m){ parts.push({ grape:g, share:+m[1] }); total += +m[1]; }
+    });
+    if (parts.length && total > 0)
+      return parts.map(function(p){ return { grape:p.grape, share:p.share/total }; });
+  }
+  var found = grapesInText((w.grapes || "") + " " + (w.name || ""));
+  if (!found.length) return [];
+  return found.map(function(g){ return { grape:g, share:1/found.length }; });
+}
+function candidateGrapeShares(c){
+  var found = grapesInText(c.grapes + " " + c.name);
+  if (!found.length) return [];
+  var weights = [0.55, 0.3, 0.15, 0.1], total = 0, i;
+  for (i=0;i<found.length;i++) total += weights[Math.min(i, weights.length-1)];
+  return found.map(function(g, idx){
+    return { grape:g, share:weights[Math.min(idx, weights.length-1)]/total };
+  });
+}
+function noteTraitsIn(text){
+  var f = " " + fold(text) + " ", found = [];
+  Object.keys(TRAIT_WORDS).forEach(function(trait){
+    var hit = null;
+    TRAIT_WORDS[trait].forEach(function(phrase){
+      if (hit) return;
+      var m = f.match(new RegExp("\\b" + fold(phrase).replace(/ /g, "\\s+") + "\\b"));
+      var idx = m ? m.index : -1;
+      if (idx !== -1){
+        var before = f.slice(Math.max(0, idx-16), idx);
+        hit = { trait:trait, negated:/\b(too|overly)\b/.test(before) };
+      }
+    });
+    if (hit) found.push(hit);
+  });
+  return found;
+}
+function buildTasteProfile(){
+  var aff = { grape:{}, region:{}, country:{}, style:{}, producer:{}, trait:{}, noteTrait:{} };
+  var stats = { grape:{}, region:{}, country:{}, style:{}, producer:{} };
+  var examples = { grape:{}, region:{}, producer:{} };
+  var counts = { ratedDrinks:0, drunk:0, ratedWines:0, cellar:0, wishlist:0 };
+  var paidSum = 0, paidN = 0;
+  function add(map, key, value){ if (key) map[key] = (map[key] || 0) + value; }
+  function addStat(map, key, avg){
+    if (!key || !avg) return;
+    if (!map[key]) map[key] = { sum:0, n:0 };
+    map[key].sum += avg; map[key].n++;
+  }
+  function noteExample(map, key, w){
+    if (!key) return;
+    var cur = map[key], avg = avgRating(w) || 0;
+    if (!cur || avg > (avgRating(cur) || 0)) map[key] = w;
+  }
+  wines.forEach(function(w){
+    var drinks = w.drinks || [];
+    var rated = drinks.filter(function(d){ return d.rating > 0; });
+    var avg = avgRating(w);
+    counts.drunk += drinks.length;
+    counts.ratedDrinks += rated.length;
+    if (rated.length) counts.ratedWines++;
+    if (w.list === "wishlist") counts.wishlist++;
+    else if (+w.qty > 0) counts.cellar++;
+    var weight = 0;
+    rated.forEach(function(d){ weight += (d.rating - 6) / 2; });
+    weight += Math.min(0.5, 0.25 * (drinks.length - rated.length));
+    if (!drinks.length) weight = w.list === "wishlist" ? 0.3 : 0.35;
+    if (!rated.length){
+      var allNotes = fold([w.notes].concat(drinks.map(function(d){ return d.notes; })).join(" "));
+      if (/\b(loved|love|delicious|excellent|superb|buy again|favourite|favorite|gorgeous|brilliant)\b/.test(allNotes)) weight += 0.35;
+      if (/\b(disappointing|wouldn t buy|not buy again|avoid|poor|unpleasant|didn t like|not keen)\b/.test(allNotes)) weight -= 0.45;
+    }
+    weight = Math.max(-2.5, Math.min(3, weight));
+    var shares = wineGrapeShares(w);
+    add(aff.style, w.style, weight);
+    add(aff.region, w.region, weight * 0.9);
+    add(aff.country, w.country, weight * 0.45);
+    add(aff.producer, fold(w.producer), weight * 0.7);
+    shares.forEach(function(s){
+      add(aff.grape, s.grape, weight * 1.4 * s.share);
+      addStat(stats.grape, s.grape, avg);
+      noteExample(examples.grape, s.grape, w);
+    });
+    addStat(stats.region, w.region, avg);
+    addStat(stats.country, w.country, avg);
+    addStat(stats.style, w.style, avg);
+    addStat(stats.producer, fold(w.producer), avg);
+    noteExample(examples.region, w.region, w);
+    noteExample(examples.producer, fold(w.producer), w);
+    var traitSet = {};
+    shares.forEach(function(s){
+      (GRAPE_TRAITS[s.grape] || []).forEach(function(t){ traitSet[t] = true; });
+    });
+    (STYLE_TRAITS[w.style] || []).forEach(function(t){ traitSet[t] = true; });
+    Object.keys(traitSet).forEach(function(t){ add(aff.trait, t, weight * 0.32); });
+    function applyNotes(text, noteWeight){
+      noteTraitsIn(text).forEach(function(hit){
+        var value = hit.negated ? -0.9 : noteWeight;
+        add(aff.noteTrait, hit.trait, value);
+        add(aff.trait, hit.trait, value * 0.8);
+      });
+    }
+    drinks.forEach(function(d){
+      if (d.notes) applyNotes(d.notes, d.rating > 0 ? (d.rating - 6.5) / 2.5 : 0.25);
+    });
+    if (w.notes) applyNotes(w.notes, avg ? (avg - 6.5) / 2.5 : (drinks.length ? 0.2 : 0.15));
+    var paid = num(w.price) || num(w.marketPrice);
+    if (rated.length && paid){ paidSum += paid; paidN++; }
+  });
+  return { aff:aff, stats:stats, examples:examples, counts:counts,
+    avgPaid: paidN ? paidSum / paidN : 0 };
+}
+function statAvg(stat){ return stat && stat.n ? stat.sum / stat.n : 0; }
+function fmtAvg(v){ return "★" + (Math.round(v * 10) / 10) + "/10"; }
+function recOwned(c){
+  var cProducer = fold(c.producer), cNameTokens = tokens(c.name);
+  return wines.some(function(w){
+    if (fold(w.name) === fold(c.name) && cNameTokens.length >= 2) return true;
+    var wProducer = fold(w.producer);
+    if (!wProducer || !cProducer) return false;
+    var producerMatch = hasPhrase(wProducer, cProducer) || hasPhrase(cProducer, wProducer);
+    if (!producerMatch) return false;
+    var wNameTokens = tokens(w.name);
+    var overlap = cNameTokens.filter(function(t){ return wNameTokens.indexOf(t) !== -1; }).length;
+    return overlap >= 1 && overlap >= Math.ceil(cNameTokens.length / 2);
+  });
+}
+function scoreCandidate(c, profile){
+  var aff = profile.aff, score = c.appeal * 0.07, reasons = [];
+  function reason(pts, text){ if (pts > 0.12) reasons.push({ pts:pts, text:text }); }
+  var styleAff = aff.style[c.style] || 0;
+  score += styleAff * 1.2;
+  var styleStat = profile.stats.style[c.style];
+  if (styleStat && statAvg(styleStat) >= 7)
+    reason(styleAff * 0.35, "You rate " + c.style.toLowerCase() + " wines " +
+      fmtAvg(statAvg(styleStat)) + " on average.");
+  candidateGrapeShares(c).forEach(function(s){
+    var grapeAff = aff.grape[s.grape] || 0;
+    score += grapeAff * 1.6 * s.share;
+    if (s.share < 0.3) return;
+    var stat = profile.stats.grape[s.grape];
+    var example = profile.examples.grape[s.grape];
+    if (stat && statAvg(stat) >= 6.5)
+      reason(grapeAff * 1.6 * s.share, s.grape + " is scoring well with you — " +
+        fmtAvg(statAvg(stat)) + " across " + stat.n +
+        (stat.n === 1 ? " rated bottle." : " rated bottles."));
+    else if (example && grapeAff > 0.15)
+      reason(grapeAff * 1.6 * s.share, "More " + s.grape + ", like the " +
+        [example.producer, example.name].filter(Boolean).join(" ") +
+        (avgRating(example) ? ", which you rated " + fmtAvg(avgRating(example)) + "."
+          : example.list === "wishlist" ? " on your wishlist." : " in your cellar."));
+  });
+  var regionAff = aff.region[c.region] || 0;
+  score += regionAff * 1.1;
+  var regionStat = profile.stats.region[c.region];
+  var regionExample = profile.examples.region[c.region];
+  if (regionStat && statAvg(regionStat) >= 6.5)
+    reason(regionAff * 1.1, c.region + " has done well for you (" +
+      fmtAvg(statAvg(regionStat)) + ").");
+  else if (regionExample && regionAff > 0.15)
+    reason(regionAff * 1.1, "From " + c.region + ", like your " +
+      [regionExample.producer, regionExample.name].filter(Boolean).join(" ") + ".");
+  var countryAff = aff.country[c.country] || 0;
+  score += countryAff * 0.5;
+  if (!regionExample || regionAff <= 0.15){
+    var countryStat = profile.stats.country[c.country];
+    if (countryStat && statAvg(countryStat) >= 7)
+      reason(countryAff * 0.5, "More from " + c.country + ", which you've rated " +
+        fmtAvg(statAvg(countryStat)) + " on average.");
+  }
+  var producerAff = aff.producer[fold(c.producer)] || 0;
+  score += producerAff * 0.9;
+  var producerExample = profile.examples.producer[fold(c.producer)];
+  if (producerExample && producerAff > 0.1)
+    reason(producerAff * 0.9, "Same producer as your " + producerExample.name +
+      (avgRating(producerExample)
+        ? ", which you rated " + fmtAvg(avgRating(producerExample)) + " — a different bottle."
+        : producerExample.list === "wishlist"
+          ? " on your wishlist — a different bottle."
+          : " in your cellar — a different bottle."));
+  var noteTraits = c.traits.filter(function(t){ return (aff.noteTrait[t] || 0) > 0.25; })
+    .sort(function(a, b){ return (aff.noteTrait[b] || 0) - (aff.noteTrait[a] || 0); });
+  c.traits.forEach(function(t){
+    score += (aff.trait[t] || 0) * 0.5 + (aff.noteTrait[t] || 0) * 0.35;
+  });
+  if (noteTraits.length)
+    reason((aff.noteTrait[noteTraits[0]] || 0) * 0.9,
+      "Your tasting notes praise " + TRAIT_LABELS[noteTraits[0]] +
+      " — this leans that way.");
+  else {
+    var likedTraits = c.traits.filter(function(t){ return (aff.trait[t] || 0) > 0.55; })
+      .sort(function(a, b){ return (aff.trait[b] || 0) - (aff.trait[a] || 0); });
+    if (likedTraits.length)
+      reason((aff.trait[likedTraits[0]] || 0) * 0.5,
+        "In the mould of what you've enjoyed: " +
+        likedTraits.slice(0, 2).map(function(t){ return TRAIT_LABELS[t]; }).join(", ") + ".");
+  }
+  if (profile.avgPaid){
+    var tierPref = profile.avgPaid < 13 ? 1 : profile.avgPaid < 28 ? 2 : 3;
+    if (c.tier === tierPref){
+      score += 0.35;
+      reason(0.35, "In the price bracket of the bottles you've rated.");
+    } else if (c.tier === 3 && tierPref === 1) score -= 0.5;
+  } else {
+    if (c.tier === 1) score += 0.15;
+    if (c.tier === 3) score -= 0.25;
+  }
+  reasons.sort(function(a, b){ return b.pts - a.pts; });
+  return { c:c, score:score, reasons:reasons.slice(0, 3).map(function(r){ return r.text; }) };
+}
+function selectRecommendations(profile){
+  var pool = REC_CATALOGUE.filter(function(c){
+    return !recOwned(c) && recDismissed.indexOf(recKey(c)) === -1 && !recSkip[recKey(c)];
+  });
+  var scored = pool.map(function(c){ return scoreCandidate(c, profile); })
+    .sort(function(a, b){ return b.score - a.score; });
+  var picks = [], remaining = scored.slice();
+  function penalty(item){
+    var p = 0, sameStyle = 0, sameGrape = 0;
+    var primary = (candidateGrapeShares(item.c)[0] || {}).grape;
+    picks.forEach(function(pick){
+      if (primary && primary === (candidateGrapeShares(pick.c)[0] || {}).grape){ p += 2; sameGrape++; }
+      if (item.c.region === pick.c.region) p += 1;
+      if (fold(item.c.producer) === fold(pick.c.producer)) p += 2.5;
+      if (item.c.style === pick.c.style) sameStyle++;
+    });
+    if (sameGrape >= 2) p += 4;
+    if (sameStyle >= 2) p += 0.6 * (sameStyle - 1);
+    return p;
+  }
+  while (picks.length < 5 && remaining.length){
+    var bestIdx = 0, bestValue = -Infinity;
+    remaining.forEach(function(item, idx){
+      var value = item.score - penalty(item);
+      if (value > bestValue){ bestValue = value; bestIdx = idx; }
+    });
+    picks.push(remaining.splice(bestIdx, 1)[0]);
+  }
+  if (remaining.length && picks.length === 5){
+    var pickedStyles = picks.map(function(p){ return p.c.style; });
+    var pickedGrapes = picks.map(function(p){
+      return (candidateGrapeShares(p.c)[0] || {}).grape;
+    });
+    var pickedProducers = picks.map(function(p){ return fold(p.c.producer); });
+    var pickedRegions = picks.map(function(p){ return p.c.region; });
+    function stretchPool(styleDiffOnly){
+      return remaining.filter(function(item){
+        var primary = (candidateGrapeShares(item.c)[0] || {}).grape;
+        if (item.score <= -0.5) return false;
+        if (pickedProducers.indexOf(fold(item.c.producer)) !== -1) return false;
+        if (pickedStyles.indexOf(item.c.style) === -1) return true;
+        return !styleDiffOnly && pickedGrapes.indexOf(primary) === -1 &&
+          pickedRegions.indexOf(item.c.region) === -1;
+      }).sort(function(a, b){
+        function stretchValue(item){
+          var v = item.score - penalty(item);
+          /* Port and orange wine are a bigger leap than rosé or fizz,
+             unless the profile already points that way. */
+          if ((item.c.style === "Fortified" || item.c.style === "Orange") &&
+              !((profile.aff.style[item.c.style] || 0) > 0)) v -= 0.45;
+          return v;
+        }
+        return stretchValue(b) - stretchValue(a);
+      });
+    }
+    var stretch = stretchPool(true)[0] || stretchPool(false)[0];
+    var sixth = remaining[0];
+    if (stretch && stretch.score >= sixth.score - 2.5){
+      stretch.stretch = true;
+      picks.push(stretch);
+    } else picks.push(sixth);
+  }
+  return { picks:picks, poolSize:pool.length };
+}
+function recMatchLabel(profile, item, idx){
+  if (item.stretch) return "Stretch pick";
+  var rated = profile.counts.ratedDrinks;
+  if (!rated && !wines.length) return "Starter pick";
+  if (rated >= 3) return idx < 2 ? "Strong match" : "Good match";
+  if (rated >= 1) return idx < 2 ? "Promising match" : "Worth a try";
+  return idx < 2 ? "Based on your cellar" : "Worth a try";
+}
+function renderRecommendations(){
+  var el = $("#recs-body");
+  if (!el) return;
+  var profile = buildTasteProfile();
+  var selection = selectRecommendations(profile);
+  var picks = selection.picks;
+  recShown = picks;
+  var counts = profile.counts;
+  var confidenceLabel = counts.ratedDrinks >= 12 ? "Well tuned to you"
+    : counts.ratedDrinks >= 6 ? "A clear picture"
+    : counts.ratedDrinks >= 3 ? "Taking shape"
+    : counts.ratedDrinks >= 1 ? "Early days" : "No ratings yet";
+  var basedOn;
+  if (counts.ratedDrinks)
+    basedOn = "Based on " + counts.ratedDrinks +
+      (counts.ratedDrinks === 1 ? " rated bottle" : " rated bottles") +
+      (counts.drunk > counts.ratedDrinks ? " (" + counts.drunk + " drunk in total)" : "") +
+      " and your tasting notes. Rate more and these get sharper.";
+  else if (wines.length)
+    basedOn = "These lean on what's in your cellar and wishlist for now. " +
+      "Log a bottle drunk and rate it, and the picks will start learning your taste.";
+  else
+    basedOn = "Scan in a bottle or two to get started — once you've rated what you've " +
+      "drunk, these picks become personal. Until then, dependable bottles to try:";
+  var chips = [];
+  Object.keys(profile.aff.grape)
+    .filter(function(g){ return profile.aff.grape[g] > 0.25; })
+    .sort(function(a, b){ return profile.aff.grape[b] - profile.aff.grape[a]; })
+    .slice(0, 3).forEach(function(g){
+      var stat = profile.stats.grape[g];
+      chips.push("<b>" + esc(g) + "</b>" + (stat ? " " + esc(fmtAvg(statAvg(stat))) : ""));
+    });
+  Object.keys(profile.aff.region)
+    .filter(function(r){ return profile.aff.region[r] > 0.25; })
+    .sort(function(a, b){ return profile.aff.region[b] - profile.aff.region[a]; })
+    .slice(0, 1).forEach(function(r){ chips.push("<b>" + esc(r) + "</b>"); });
+  Object.keys(profile.aff.noteTrait)
+    .filter(function(t){ return profile.aff.noteTrait[t] > 0.3; })
+    .sort(function(a, b){ return profile.aff.noteTrait[b] - profile.aff.noteTrait[a]; })
+    .slice(0, 2).forEach(function(t){
+      chips.push("You praise <b>" + esc(TRAIT_LABELS[t]) + "</b>");
+    });
+  var html = "";
+  if (chips.length)
+    html += '<div class="taste-chips" style="align-items:center">'
+      + '<span class="muted">Your taste so far:</span>'
+      + chips.map(function(chip){ return '<span class="badge">' + chip + '</span>'; }).join("")
+      + '</div>';
+  html += '<div class="confidence"><span><b style="color:var(--text)">' +
+    esc(confidenceLabel) + '</b> · ' + esc(basedOn) + '</span>'
+    + '<span class="track" role="img" aria-label="Recommendation confidence: ' +
+    esc(confidenceLabel) + '"><span class="fill" style="display:block;width:' +
+    Math.min(100, Math.round(counts.ratedDrinks / 12 * 100)) + '%"></span></span></div>';
+  if (!picks.length){
+    html += '<div class="empty"><h3>Nothing left to suggest</h3><p>' +
+      (recDismissed.length
+        ? "You've hidden the suggestions for now. Bring them back below, or rate more bottles and new matches will appear."
+        : "Rate a few more bottles and fresh matches will appear here.") +
+      '</p></div>';
+  } else {
+    html += '<div class="rec-grid">' + picks.map(function(item, idx){
+      var c = item.c;
+      var reasons = item.reasons.slice();
+      if (item.stretch)
+        reasons.unshift("Deliberately a step sideways from the picks above, " +
+          "but still in territory your taste points to.");
+      if (!reasons.length)
+        reasons.push(wines.length
+          ? "A dependable " + c.style.toLowerCase() + " that's easy to find in the UK."
+          : "A dependable " + c.style.toLowerCase() + " to start with, easy to find in the UK.");
+      if (reasons.length < 2 && !counts.ratedDrinks)
+        reasons.push("Rate what you drink and picks like this will get personal.");
+      var priceQuery = encodeURIComponent(recDisplayName(c) + " wine price buy UK");
+      return '<article class="rec-card"><div class="top">'
+        + '<span class="thumb">' + bottleSVG(c.style) + '</span><div>'
+        + '<span class="badges" style="margin:0;padding:0">'
+        + '<span class="badge ' + (item.stretch ? "stretch" : "match") + '">' +
+          esc(recMatchLabel(profile, item, idx)) + '</span>'
+        + '<span class="badge">' + esc(c.style) + '</span>'
+        + '<span class="badge">' +
+          (c.tier === 1 ? "Everyday" : c.tier === 2 ? "Mid-range" : "Special bottle") +
+          '</span></span>'
+        + '<h3>' + esc(recDisplayName(c)) + '</h3>'
+        + '<span class="meta">' + esc([c.region, c.country].filter(Boolean).join(", "))
+        + (c.grapes ? '<br>' + esc(c.grapes) : '') + '</span>'
+        + '</div></div>'
+        + '<p class="descriptor">' + esc(c.descriptor) + '</p>'
+        + '<ul class="why">' + reasons.slice(0, 3).map(function(r){
+            return '<li>' + esc(r) + '</li>';
+          }).join("") + '</ul>'
+        + '<div class="actions-row">'
+        + '<button class="btn primary small" type="button" data-rec-add="' + idx + '">Add to wishlist</button>'
+        + '<a class="btn small" target="_blank" rel="noopener" href="https://www.google.com/search?q=' +
+          priceQuery + '">Check price ↗</a>'
+        + '<button class="btn small" type="button" data-rec-hide="' + idx + '">Not for me</button>'
+        + '</div></article>';
+    }).join("") + '</div>';
+  }
+  html += '<div class="rec-foot">';
+  if (selection.poolSize > picks.length)
+    html += '<button class="btn" type="button" id="btn-rec-more">Show different bottles</button>';
+  if (recDismissed.length)
+    html += '<span class="status">You\'ve hidden ' + recDismissed.length +
+      (recDismissed.length === 1 ? " suggestion. " : " suggestions. ") +
+      '<button class="btn small" type="button" id="btn-rec-reset">Show hidden again</button></span>';
+  html += '</div>';
+  el.innerHTML = html;
+  $$("[data-rec-add]", el).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if (!ensureReady()) return;
+      var item = recShown[+btn.getAttribute("data-rec-add")];
+      if (!item) return;
+      var c = item.c;
+      wines.unshift({
+        id: uid(), name: c.name, producer: c.producer, vintage: "",
+        region: c.region, country: c.country, style: c.style, grapes: c.grapes,
+        qty: 1, price: "", marketPrice: "", targetPrice: "", priceCheckedAt: null,
+        marketPriceAt: null, marketPriceSource: null, marketPriceUrl: null, priceHistory: [],
+        boughtFrom: "", list: "wishlist",
+        notes: "Recommended for you" +
+          (item.reasons.length ? " — " + item.reasons[0] : "."),
+        photo: null, officialPhoto: null, officialSource: null,
+        officialSourceUrl: null, officialLabel: null,
+        facts: [], findings: [], drinks: [], addedAt: todayISO()
+      });
+      save(); render();
+      toast("Added " + recDisplayName(c) +
+        " to your wishlist. Set a target price in Edit if you want it watched.");
+    });
+  });
+  $$("[data-rec-hide]", el).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var item = recShown[+btn.getAttribute("data-rec-hide")];
+      if (!item) return;
+      recDismissed.push(recKey(item.c));
+      saveRecDismissed();
+      renderRecommendations();
+      toast("Hidden — that one won't be suggested again.");
+    });
+  });
+  var moreBtn = $("#btn-rec-more", el);
+  if (moreBtn) moreBtn.addEventListener("click", function(){
+    var shownKeys = recShown.map(function(item){ return recKey(item.c); });
+    var leftAfter = REC_CATALOGUE.filter(function(c){
+      return !recOwned(c) && recDismissed.indexOf(recKey(c)) === -1 &&
+        !recSkip[recKey(c)] && shownKeys.indexOf(recKey(c)) === -1;
+    }).length;
+    if (leftAfter < 6) recSkip = {};
+    else shownKeys.forEach(function(k){ recSkip[k] = true; });
+    renderRecommendations();
+  });
+  var resetBtn = $("#btn-rec-reset", el);
+  if (resetBtn) resetBtn.addEventListener("click", function(){
+    recDismissed = [];
+    saveRecDismissed();
+    renderRecommendations();
+    toast("Hidden suggestions are back in the mix.");
+  });
+}
+
 function renderFeatures(){
   renderValue();
   renderWatch();
+  renderRecommendations();
   /* If tonight's pick has been drunk or removed, clear the stale card. */
   if (tonightPickId){
     var w = byId(tonightPickId);
