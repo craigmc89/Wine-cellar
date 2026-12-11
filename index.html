@@ -387,7 +387,7 @@
 
   <section class="panel" aria-labelledby="backup-h">
     <h2 id="backup-h">Backup</h2>
-    <p>Your wines, photos, official bottle images and tasting notes save on this device. Export a backup now and then — it's the way to move your cellar to a new phone or restore it.</p>
+    <p>Your wines, photos, official bottle images and tasting notes save on this device — bottle images are pulled in automatically for wines that don't have one yet. Export a backup now and then — it's the way to move your cellar to a new phone or restore it.</p>
     <div class="row">
       <button class="btn primary" id="btn-export" type="button">Export backup</button>
       <button class="btn" id="btn-import" type="button">Import backup</button>
@@ -652,14 +652,30 @@ function seed(){
 var wines = [];
 var ready = false;        /* true once the saved cellar has loaded */
 var useIDB = false;       /* set during load; false = localStorage fallback */
-function loadLocal(){
+/* Stored as an envelope {savedAt, wines} in BOTH IndexedDB and (when it
+   fits) localStorage. Older versions stored a bare array; those parse as
+   savedAt 0. Keeping two timestamped copies means a failed IndexedDB
+   write can never silently revert the cellar — photos included — to an
+   older copy on the next open: whichever copy is newest wins. */
+function parseStored(raw){
+  if (!raw) return null;
+  try {
+    var parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed)) return { wines: parsed, savedAt: 0 };
+    if (parsed && Array.isArray(parsed.wines))
+      return { wines: parsed.wines, savedAt: +parsed.savedAt || 0 };
+  } catch(e){}
+  return null;
+}
+function loadLocalStored(){
   if (localOK){
-    try {
-      var raw = localStorage.getItem(STORE_KEY);
-      if (raw){ var parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed; }
-    } catch(e){}
+    try { return parseStored(localStorage.getItem(STORE_KEY)); } catch(e){}
   }
   return null;
+}
+function loadLocal(){
+  var stored = loadLocalStored();
+  return stored ? stored.wines : null;
 }
 /* Persist the whole cellar. Returns a promise for true/false so callers that
    matter (saving a wine with its photo) can keep the form open and warn
@@ -667,21 +683,23 @@ function loadLocal(){
    rapid taps can't land out of order. */
 var saveQueue = Promise.resolve(true);
 function save(){
-  var snapshot = JSON.stringify(wines);
+  var snapshot = JSON.stringify({ savedAt: Date.now(), wines: wines });
   saveQueue = saveQueue.then(function(){
-    if (useIDB){
-      return idbSet(STORE_KEY, snapshot).then(function(){ return true; }, function(){
-        /* IndexedDB write failed: try localStorage before giving up. */
-        if (localOK){
-          try { localStorage.setItem(STORE_KEY, snapshot); return true; } catch(e){}
-        }
-        return false;
-      });
+    /* Write both stores (localStorage only while the snapshot fits
+       comfortably); success in either one is a real save, and the
+       timestamp lets the next open pick the newest copy. */
+    var localDone = false;
+    if (localOK && snapshot.length < 4500000){
+      try { localStorage.setItem(STORE_KEY, snapshot); localDone = true; } catch(e){}
     }
-    if (localOK){
-      try { localStorage.setItem(STORE_KEY, snapshot); return true; } catch(e){ return false; }
-    }
-    return false;
+    var idbDone = idbSet(STORE_KEY, snapshot).then(function(){
+      useIDB = true; return true;
+    }, function(){ return false; });
+    /* Don't let a hung IndexedDB (a known Safari failure) block the
+       save result when the local copy already landed. */
+    var idbTimed = Promise.race([idbDone,
+      delay(4000).then(function(){ return false; })]);
+    return idbTimed.then(function(idbOk){ return idbOk || localDone; });
   }).then(function(ok){
     if (!ok) toast("Could not save on this device — storage may be full. Export a backup, then remove some label photos.");
     return ok;
@@ -753,9 +771,9 @@ function sanitizeOfficial(w){
 }
 function thumbHTML(w){
   var photo = safePhoto(w.photo);
-  if (photo) return '<img src="'+photo+'" data-kind="own" data-style="'+esc(w.style||"Red")+'" alt="Label photo of '+esc(w.name)+'">';
+  if (photo) return '<img src="'+photo+'" data-kind="own" data-wine-id="'+esc(w.id||"")+'" data-style="'+esc(w.style||"Red")+'" alt="Label photo of '+esc(w.name)+'">';
   var official = safePhoto(w.officialPhoto);
-  if (official) return '<img class="official" src="'+official+'" data-kind="official" data-style="'+esc(w.style||"Red")+'" alt="'+esc(w.officialLabel || "Bottle image")+' of '+esc(w.name)+'">';
+  if (official) return '<img class="official" src="'+official+'" data-kind="official" data-wine-id="'+esc(w.id||"")+'" data-style="'+esc(w.style||"Red")+'" alt="'+esc(w.officialLabel || "Bottle image")+' of '+esc(w.name)+'">';
   return bottleSVG(w.style);
 }
 /* If a saved photo can't be displayed by this browser, show the bottle
@@ -763,8 +781,11 @@ function thumbHTML(w){
    itself is kept, so it can still show on a device that supports it. */
 function attachThumbFallbacks(root, wineList){
   var list = Array.isArray(wineList) ? wineList : (wineList ? [wineList] : []);
-  $$(".thumb img", root).forEach(function(img, i){
-    var w = list[i] || null;
+  $$(".thumb img", root).forEach(function(img){
+    /* Match by id, not position: wines showing the illustration have no
+       <img>, so positions drift and the wrong wine's image could appear. */
+    var w = byId(img.getAttribute("data-wine-id")) ||
+      (list.length === 1 ? list[0] : null);
     var fallback = function(){
       /* Own photo unreadable here: fall back to the official image before
          giving up and showing the illustration. The saved data is kept. */
@@ -1752,13 +1773,49 @@ function scoreImageCandidate(c, identity){
   }
   if (hasPhrase(altFold, "gran reserva") && !hasPhrase(fold(identity.name), "gran"))
     return -1;
+  /* A different tier or format is a different bottle: an Errázuriz MAX
+     Malbec or a magnum must never stand in for the Estate Reserva. */
+  var identityFold = fold((identity.producer||"") + " " + (identity.name||""));
+  var tierWords = ["max","magnum","anniversary","single vineyard","old vines",
+    "gran reserva","reserva especial","limited edition","gift box","wooden box",
+    "half bottle","jeroboam","rehoboam"];
+  for (var tw = 0; tw < tierWords.length; tw++){
+    if (hasPhrase(hay, tierWords[tw]) && !hasPhrase(identityFold, tierWords[tw]))
+      return -1;
+  }
+  if (/\b1\.5\s?(l|litre|liter)\b/.test(c.alt) && !/magnum|1\.5/.test(identityFold))
+    return -1;
+  /* Rosé / sparkling shots for a still red or white (and vice versa). */
+  var styleFold = fold(identity.style || "");
+  if (/\b(rose|rosado|rosato)\b/.test(hay) &&
+      styleFold !== "rose" && !hasPhrase(identityFold, "rose")) return -1;
+  if (/\b(sparkling|champagne|prosecco|cava|cremant)\b/.test(hay) &&
+      (styleFold === "red" || styleFold === "white")) return -1;
+  if (/\b37\.5\s?cl\b/.test(c.alt) && !/half|37/.test(identityFold)) return -1;
+  /* The white bottling of a red (Côtes du Rhône Blanc) and vice versa. */
+  if (styleFold === "red" && /\b(blanc|blanco|bianco|white wine)\b/.test(hay) &&
+      !hasPhrase(identityFold, "blanc")) return -1;
+  if (styleFold === "white" && /\b(rouge|tinto|rosso|red wine)\b/.test(hay) &&
+      !hasPhrase(identityFold, "rouge")) return -1;
   if (/pavillon rouge|second wine|petit mouton|carruades|alter ego|les forts de latour/.test(altFold) &&
       !/pavillon|second|petit|carruades|alter ego|forts/i.test(identity.name))
     return -1;
   var nameTokens = tokens(identity.name);
   var altHits = nameTokens.filter(function(t){ return hasPhrase(altFold, t); }).length;
   var urlHits = nameTokens.filter(function(t){ return hasPhrase(urlFold, t); }).length;
-  var bottleWord = /\b(bottle|packshot|product|front label|label)\b/.test(hay);
+  var bottleWord = /\b(bottle|packshot|product)\b/.test(hay);
+  /* Image-search results must prove identity in their title: the producer,
+     or at least two name words, or a name word plus the grape. A lone
+     "Malbec" title could be anyone's bottle. */
+  if (c.kind === "imagesearch"){
+    var producerHit = tokens(identity.producer).some(function(t){
+      return hasPhrase(altFold, t) || hasPhrase(urlFold, t);
+    });
+    var grapeHit = knownGrapes.some(function(g){ return hasPhrase(hay, g); });
+    if (!producerHit && altHits + urlHits < 2 && !(altHits + urlHits >= 1 && grapeHit))
+      return -1;
+    if (knownGrapes.length && !grapeHit && altHits < 2) return -1;
+  }
   /* No identity evidence at all (a generic vineyard photo on the producer
      page, say) is not this wine's bottle, however official the page is. */
   if (!altHits && !urlHits && c.kind === "page" && !bottleWord) return -1;
@@ -1768,24 +1825,32 @@ function scoreImageCandidate(c, identity){
   score += altHits * 14 + urlHits * 8;
   if (knownGrapes.some(function(g){ return hasPhrase(hay, g); })) score += 16;
   if (bottleWord) score += 14;
+  /* A label close-up is a last resort, not the bottle shot asked for. */
+  if (/\blabel\b/.test(altFold) && !/\bbottle\b/.test(altFold)) score -= 45;
+  if (/\bthumbnail\b/.test(altFold)) score -= 30;
+  if (/\b(case of|6x|12x)\b/.test(altFold) && !/\bbottle\b/.test(altFold)) score -= 12;
   if (c.kind === "og") score += 22;
   if (c.kind === "jsonld") score += 28;
+  if (c.kind === "imagesearch") score += 10;
+  if (typeof c.rank === "number") score += Math.max(0, 8 - c.rank * 0.25);
   if (identity.vintage){
     var altYears = yearsInImageText(c.alt, false);
     var urlYears = yearsInImageText(urlText, true);
     if (altYears.indexOf(String(identity.vintage)) !== -1 ||
         urlYears.indexOf(String(identity.vintage)) !== -1) score += 18;
-    else if (altYears.length) score -= 28;
-    else if (urlYears.length) score -= 12;
+    else if (altYears.length) score -= 45;
+    else if (urlYears.length) score -= 20;
   }
-  var dim = urlText.match(/(\d{2,4})x(\d{2,4})/);
+  var dim = (c.width && c.height) ? [null, c.width, c.height]
+    : urlText.match(/(\d{2,4})x(\d{2,4})/);
   if (dim){
     var dw = +dim[1], dh = +dim[2];
-    if (dh > dw * 1.3) score += 16;
+    if (dh > dw * 1.3) score += 20;
     else if (dw > dh * 1.5) score -= 40;
     else score += 6;
     if (Math.max(dw, dh) < 250) score -= 18;
     else if (Math.max(dw, dh) >= 500) score += 8;
+    if (Math.min(dw, dh) < 140) score -= 25;
   } else {
     var wm = urlText.match(/[?&](?:w|width)=(\d{2,4})/i);
     if (wm){
@@ -1811,7 +1876,7 @@ function fetchBlob(url, timeoutMs){
 }
 function blobToBottlePhoto(blob){
   return new Promise(function(resolve, reject){
-    if (!blob || blob.size < 6000 || blob.size > 9000000){ reject(new Error("size")); return; }
+    if (!blob || blob.size < 2500 || blob.size > 12000000){ reject(new Error("size")); return; }
     if (blob.type && blob.type.indexOf("image/") !== 0){ reject(new Error("type")); return; }
     var url = URL.createObjectURL(blob);
     var img = new Image();
@@ -1820,8 +1885,8 @@ function blobToBottlePhoto(blob){
       try {
         /* A bottle shot is portrait or square and big enough to read;
            wide banners and thumbnails are not it, whatever the page said. */
-        if (w < 180 || h < 180 || w / h > 1.5 || h / w > 4.5) throw new Error("shape");
-        var out = shrinkImage(img, w, h, 900, 0.82);
+        if (w < 140 || h < 140 || w / h > 2.0 || h / w > 4.5) throw new Error("shape");
+        var out = shrinkImage(img, w, h, 900, 0.8);
         URL.revokeObjectURL(url);
         resolve(out);
       } catch(e){ URL.revokeObjectURL(url); reject(e); }
@@ -1830,17 +1895,60 @@ function blobToBottlePhoto(blob){
     img.src = url;
   });
 }
+function raceRoutes(routes){
+  /* First route to deliver a usable image wins; the old one-at-a-time
+     chain could spend 48s per candidate on dead routes. */
+  return new Promise(function(resolve, reject){
+    var left = routes.length, done = false;
+    if (!left){ reject(new Error("no route")); return; }
+    routes.forEach(function(route){
+      fetchBlob(route, 14000).then(blobToBottlePhoto).then(function(photo){
+        if (!done){ done = true; resolve(photo); }
+      }, function(){
+        if (!done && --left === 0) reject(new Error("all routes failed"));
+      });
+    });
+  });
+}
 function downloadBottleImage(candidate){
-  var routes = [
-    "https://images.weserv.nl/?url=" + encodeURIComponent(candidate.url) +
-      "&w=900&bg=white&output=jpg",
-    "https://proxy.cors.dev/" + candidate.url,
-    candidate.url
-  ];
+  function routesFor(url){
+    return [
+      "https://images.weserv.nl/?url=" + encodeURIComponent(url) +
+        "&h=900&we&bg=white&output=jpg",
+      "https://proxy.cors.dev/" + url,
+      url
+    ];
+  }
+  return raceRoutes(routesFor(candidate.url)).catch(function(){
+    /* The image-search thumbnail is a real copy of the same shot; use it
+       only when the original file itself can't be fetched. */
+    if (candidate.thumb && candidate.thumb !== candidate.url)
+      return raceRoutes(routesFor(candidate.thumb));
+    throw new Error("download failed");
+  });
+}
+function tryDownloadCandidates(cands, identity){
+  var seen = {}, list = [];
+  cands.slice().sort(function(a,b){ return b.score - a.score; }).forEach(function(c){
+    /* Same file at several sizes (width=77 vs width=466) counts once,
+       keeping the highest-scored — usually the largest — variant. */
+    var key = c.url.replace(/([?&])(width|height|w|h|fit|canvas|dpr|quality|format|auto)=[^&]*/gi, "$1")
+      .replace(/\/(\d{2,4})x(\d{2,4})\//, "/");
+    if (seen[key]) return;
+    seen[key] = 1; list.push(c);
+  });
   var attempt = function(i){
-    if (i >= routes.length) return Promise.reject(new Error("no route"));
-    return fetchBlob(routes[i], 16000).then(blobToBottlePhoto)
-      .catch(function(){ return attempt(i + 1); });
+    if (i >= Math.min(8, list.length)) return Promise.resolve(null);
+    var c = list[i];
+    return downloadBottleImage(c).then(function(photo){
+      return {
+        officialPhoto: photo,
+        officialSource: sourceName(c.page.url),
+        officialSourceUrl: c.kind === "imagesearch" ? c.url : c.page.url,
+        officialLabel: isProducerHost(c.page.url, identity) ||
+          isProducerHost(c.url, identity) ? "Official image" : "Bottle image"
+      };
+    }).catch(function(){ return attempt(i + 1); });
   };
   return attempt(0);
 }
@@ -1848,14 +1956,14 @@ function collectImageCandidates(results, identity, triedPages){
   var pages = results.map(function(r){
     return { r: r, score: candidatePageScore(r, identity) };
   }).filter(function(x){ return x.score >= 0 && !triedPages[x.r.url]; })
-    .sort(function(a,b){ return b.score - a.score; }).slice(0, 4);
+    .sort(function(a,b){ return b.score - a.score; }).slice(0, 5);
   pages.forEach(function(x){ triedPages[x.r.url] = 1; });
   var found = {}, list = [];
   function addAll(cands, pageScore){
     (cands || []).forEach(function(c){
       c.pageScore = pageScore;
       c.score = scoreImageCandidate(c, identity);
-      if (c.score < 45) return;
+      if (c.score < 30) return;
       if (!found[c.url] || c.score > found[c.url].score){
         if (!found[c.url]) list.push(c);
         else list[list.indexOf(found[c.url])] = c;
@@ -1863,52 +1971,137 @@ function collectImageCandidates(results, identity, triedPages){
       }
     });
   }
-  function bestScore(){
-    return list.reduce(function(a,c){ return Math.max(a, c.score); }, 0);
-  }
-  var chain = Promise.resolve();
-  pages.forEach(function(x){
-    chain = chain.then(function(){
-      if (bestScore() >= 80) return null;
-      return fetchText("https://r.jina.ai/" + x.r.url, 18000)
-        .then(function(md){ addAll(imageCandidatesFromMarkdown(md, x.r), x.score); })
-        .catch(function(){});
-    });
+  /* Producer and retailer pages are mostly JavaScript and bot-walled:
+     the markdown reader often returns a shell with no bottle shot, and
+     the raw HTML (og:image, JSON-LD, galleries) is where the shot lives.
+     Fetch both, for every candidate page, in parallel — the old
+     one-page-at-a-time chain took minutes and usually timed out. */
+  var jobs = [];
+  pages.forEach(function(x, i){
+    jobs.push(fetchText("https://r.jina.ai/" + x.r.url, 15000)
+      .then(function(md){ addAll(imageCandidatesFromMarkdown(md, x.r), x.score); })
+      .catch(function(){}));
+    if (i < 3) jobs.push(fetchText("https://proxy.cors.dev/" + x.r.url, 14000)
+      .then(function(html){ addAll(imageCandidatesFromHtml(html, x.r), x.score); })
+      .catch(function(){}));
   });
-  return chain.then(function(){
-    /* Markdown strips og:image and some galleries; if nothing convincing
-       turned up, read the raw HTML of the two best pages instead. */
-    if (bestScore() >= 55 || !pages.length) return list;
-    var rawChain = Promise.resolve();
-    pages.slice(0, 2).forEach(function(x){
-      rawChain = rawChain.then(function(){
-        if (bestScore() >= 55) return null;
-        return fetchText("https://proxy.cors.dev/" + x.r.url, 16000)
-          .then(function(html){ addAll(imageCandidatesFromHtml(html, x.r), x.score); })
-          .catch(function(){});
-      });
-    });
-    return rawChain.then(function(){ return list; });
-  }).then(function(){
+  return Promise.all(jobs).then(function(){
     return list.sort(function(a,b){ return b.score - a.score; });
   });
 }
+
+/* ---------- bottle image via image search ----------
+   Mining producer/retailer pages alone rarely worked: those pages are
+   JavaScript shells behind bot walls, so no candidate ever surfaced.
+   Image search indexes the bottle shots directly, with the wine's name
+   as the result title and the shot's real dimensions — enough to verify
+   identity before downloading. The original file is decoded from the
+   thumbnail URL, downloaded, shrunk and saved with the wine. */
+function decodeBraveOriginal(src){
+  try {
+    var parts = String(src || "").split("/g:ce/");
+    if (parts.length < 2) return null;
+    var b64 = parts[1].replace(/\//g, "").replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    return safeUrl(atob(b64));
+  } catch(e){ return null; }
+}
+function braveCandidate(thumb, alt, sourceHost, width, height, rank, identity){
+  var original = decodeBraveOriginal(thumb);
+  var pageUrl = sourceHost ? "https://" + sourceHost + "/" : (original || thumb);
+  var host = hostOf(pageUrl);
+  var pageScore = isProducerHost(pageUrl, identity) ? 70
+    : BOTTLE_HOSTS.some(function(h){ return host === h || host.slice(-h.length-1) === "."+h; }) ? 55
+    : 35;
+  return {
+    url: original || thumb, thumb: thumb, alt: cleanText(alt || ""),
+    kind: "imagesearch", page: { url: pageUrl, title: cleanText(alt || "") },
+    width: width || 0, height: height || 0, rank: rank, pageScore: pageScore
+  };
+}
+function parseBraveImages(htmlText, identity){
+  var out = [];
+  try {
+    var doc = new DOMParser().parseFromString(htmlText, "text/html");
+    var nodes = $$("button.image-result, .image-result", doc);
+    if (!nodes.length) nodes = $$("img[data-rank]", doc).map(function(img){
+      return img.parentNode;
+    });
+    nodes.forEach(function(node, i){
+      if (!node) return;
+      var img = node.querySelector ? node.querySelector("img[data-rank]") : null;
+      if (!img && node.tagName === "IMG") img = node;
+      if (!img) return;
+      var thumb = img.getAttribute("src");
+      if (!thumb || thumb.indexOf("imgs.search.brave.com") === -1) return;
+      var sourceEl = node.querySelector(".image-metadata-source");
+      var sourceHost = sourceEl ? cleanText(sourceEl.textContent) : "";
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(sourceHost)) sourceHost = "";
+      var style = node.getAttribute("style") || "";
+      var wm = style.match(/--width:\s*(\d+)/), hm = style.match(/--height:\s*(\d+)/);
+      var rank = parseInt(img.getAttribute("data-rank"), 10);
+      out.push(braveCandidate(thumb, img.getAttribute("alt") || "", sourceHost,
+        wm ? +wm[1] : 0, hm ? +hm[1] : 0, isNaN(rank) ? i : rank, identity));
+    });
+  } catch(e){}
+  return out;
+}
+function parseBraveImagesMarkdown(md, identity){
+  /* Fallback route (markdown reader): titles ride in the image alt text. */
+  var out = [], re = /!\[Image \d+:\s*([^\]]*)\]\((https:\/\/imgs\.search\.brave\.com\/[^)\s]+)\)/g, m, rank = 0;
+  while ((m = re.exec(String(md || ""))) !== null){
+    var original = decodeBraveOriginal(m[2]);
+    out.push(braveCandidate(m[2], m[1], original ? hostOf(original) : "",
+      0, 0, rank++, identity));
+  }
+  return out;
+}
+function braveImageCandidates(identity, query){
+  var target = "https://search.brave.com/images?q=" + encodeURIComponent(query) +
+    "&source=web&country=gb";
+  return fetchText("https://proxy.cors.dev/" + target, 20000)
+    .then(function(html){ return parseBraveImages(html, identity); })
+    .catch(function(){
+      return fetchText("https://r.jina.ai/" + target, 20000)
+        .then(function(md){ return parseBraveImagesMarkdown(md, identity); });
+    });
+}
+/* Returns {official, searched, candidateCount}: searched=false means the
+   image search itself could not be reached, so callers must not record
+   "no image exists" and stop retrying. */
+function findBraveImageDetailed(identity, maxQueries){
+  var base = [identity.producer, identity.name].filter(Boolean).join(" ");
+  var queries = [
+    [base, identity.vintage, "bottle"].filter(Boolean).join(" "),
+    base + " wine bottle"
+  ].slice(0, Math.max(1, maxQueries || 1));
+  var searched = false, candidateCount = 0;
+  var chain = Promise.resolve(null);
+  queries.forEach(function(query){
+    chain = chain.then(function(found){
+      if (found) return found;
+      return braveImageCandidates(identity, query).then(function(cands){
+        searched = true;
+        var scored = cands.map(function(c){
+          c.score = scoreImageCandidate(c, identity); return c;
+        }).filter(function(c){ return c.score >= 40; });
+        candidateCount += scored.length;
+        if (!scored.length) return null;
+        return tryDownloadCandidates(scored, identity);
+      }).catch(function(){ return null; });
+    });
+  });
+  return chain.then(function(official){
+    return { official: official, searched: searched, candidateCount: candidateCount };
+  });
+}
+function findBraveImage(identity, maxQueries){
+  return findBraveImageDetailed(identity, maxQueries)
+    .then(function(r){ return r.official; });
+}
 function findOfficialImage(results, identity, triedPages){
   return collectImageCandidates(results, identity, triedPages).then(function(cands){
-    var attempt = function(i){
-      if (i >= Math.min(5, cands.length)) return Promise.resolve(null);
-      var c = cands[i];
-      return downloadBottleImage(c).then(function(photo){
-        return {
-          officialPhoto: photo,
-          officialSource: sourceName(c.page.url),
-          officialSourceUrl: c.page.url,
-          officialLabel: isProducerHost(c.page.url, identity)
-            ? "Official image" : "Bottle image"
-        };
-      }).catch(function(){ return attempt(i + 1); });
-    };
-    return attempt(0);
+    return tryDownloadCandidates(cands, identity);
   }).catch(function(){ return null; });
 }
 
@@ -1916,8 +2109,10 @@ var lookupCache = {};
 function identityKey(id){
   return fold([id.producer, id.name, id.vintage].join(" "));
 }
-function lookupWine(identity){
+function lookupWine(identity, opts){
+  opts = opts || {};
   var key = identityKey(identity);
+  if (opts.force) delete lookupCache[key];
   if (lookupCache[key]) return Promise.resolve(lookupCache[key]);
   var base = [identity.producer, identity.name, identity.vintage].filter(Boolean).join(" ");
   var baseNoVintage = [identity.producer, identity.name].filter(Boolean).join(" ");
@@ -1938,18 +2133,27 @@ function lookupWine(identity){
       .sort(function(a,b){ return b.score - a.score; })
       .map(function(x){ return x.r; });
   }
+  /* The bottle image is searched for at the same time as the details,
+     not after them: image search is the route that actually finds a
+     shot, and running it last (behind two searches, page mining and a
+     third search) meant it often never arrived before the wine was
+     saved or the page closed. */
+  var imagePromise = findBraveImage(identity, 2).catch(function(){ return null; });
   return searchWeb(queries[0]).then(function(r1){
     collect(r1);
     return new Promise(function(res){ setTimeout(res, 800); });
   }).then(function(){
     return searchWeb(queries[1]).then(collect).catch(function(){});
   }).then(function(){
+    return imagePromise;
+  }).then(function(official){
+    if (official) return official;
     var triedPages = {};
     return findOfficialImage(relevantResults(), identity, triedPages)
-      .then(function(official){
-        if (official) return official;
-        /* No bottle shot on the pages the detail searches found: one
-           shopping-flavoured search, which surfaces product pages. */
+      .then(function(mined){
+        if (mined) return mined;
+        /* No bottle shot anywhere yet: one shopping-flavoured search,
+           which surfaces product pages, then mine those. */
         return searchWeb(baseNoVintage + " wine buy bottle").then(function(r3){
           collect(r3);
           return findOfficialImage(relevantResults(), identity, triedPages);
@@ -1967,7 +2171,10 @@ function lookupWine(identity){
       officialLabel: official ? official.officialLabel : null,
       lookupAt: todayISO(), resultCount: relevant.length
     };
-    if (relevant.length || official) lookupCache[key] = out;
+    /* Only cache a lookup that actually pulled an image. Caching an
+       image-less result meant every later Refresh in the same session
+       instantly returned the same failure and never searched again. */
+    if (official) lookupCache[key] = out;
     return out;
   });
 }
@@ -2029,7 +2236,8 @@ function lookupSummary(lookup){
 /* ---------- add / edit form ---------- */
 var formState = { id:null, list:"cellar", photo:null, facts:[], findings:[],
   officialPhoto:null, officialSource:null, officialSourceUrl:null, officialLabel:null,
-  lookupAt:null, lookupKey:"", styleAuto:true, lookupSeq:0 };
+  lookupAt:null, lookupKey:"", styleAuto:true, lookupSeq:0,
+  savedId:null, officialRemoved:false };
 function setFormList(list){
   formState.list = list;
   $("#seg-cellar").setAttribute("aria-pressed", list==="cellar" ? "true" : "false");
@@ -2112,6 +2320,7 @@ $("#btn-photo-remove").addEventListener("click", function(){ formState.photo = n
 $("#btn-official-remove").addEventListener("click", function(){
   formState.officialPhoto = null; formState.officialSource = null;
   formState.officialSourceUrl = null; formState.officialLabel = null;
+  formState.officialRemoved = true;
   paintFormPhoto(); paintFormPulled();
 });
 $("#wine-form").elements.style.addEventListener("change", function(){
@@ -2122,7 +2331,8 @@ function formIdentity(){
   return {
     name: f.elements.name.value.trim(), producer: f.elements.producer.value.trim(),
     vintage: f.elements.vintage.value.trim(), grapes: f.elements.grapes.value.trim(),
-    region: f.elements.region.value.trim(), country: f.elements.country.value.trim()
+    region: f.elements.region.value.trim(), country: f.elements.country.value.trim(),
+    style: f.elements.style.value
   };
 }
 function paintFormPulled(status){
@@ -2150,6 +2360,7 @@ function applyLookupToForm(lookup, identity){
     formState.officialSource = lookup.officialSource || null;
     formState.officialSourceUrl = lookup.officialSourceUrl || null;
     formState.officialLabel = lookup.officialLabel || "Bottle image";
+    formState.officialRemoved = false;
     paintFormPhoto();
   }
   formState.lookupAt = lookup.lookupAt || todayISO();
@@ -2162,7 +2373,42 @@ function applyLookupToForm(lookup, identity){
     ? "Pulled in " + summary + ". Check anything that looks wrong before saving." + noImage
     : "Nothing published found for this one yet — it may be a shop exclusive or a very new release. The details above are yours to fill in.");
 }
-function runFormLookup(){
+function attachLookupToSavedWine(lookup, identity){
+  /* The lookup finished after the wine was saved and the form closed.
+     Attach the image (and details) to the saved wine instead of
+     dropping them with the form — this was a main way pulled images
+     were lost. */
+  var id = formState.savedId || formState.id;
+  if (!id || $("#ov-form").classList.contains("open")) return;
+  var w = byId(id);
+  if (!w || identityKey(w) !== identityKey(identity)) return;
+  var changed = false;
+  if (lookup.officialPhoto && !safePhoto(w.officialPhoto)){
+    w.officialPhoto = lookup.officialPhoto;
+    w.officialSource = lookup.officialSource || null;
+    w.officialSourceUrl = lookup.officialSourceUrl || null;
+    w.officialLabel = lookup.officialLabel || "Bottle image";
+    w.imageOptOut = false; w.imageTriedAt = null;
+    changed = true;
+  }
+  if (lookup.facts && lookup.facts.length && !(w.facts && w.facts.length)){
+    w.facts = lookup.facts; changed = true;
+  }
+  if (lookup.findings && lookup.findings.length && !(w.findings && w.findings.length)){
+    w.findings = lookup.findings; changed = true;
+  }
+  ["region","country","grapes"].forEach(function(k){
+    if (lookup.fields && lookup.fields[k] && !w[k]){ w[k] = lookup.fields[k]; changed = true; }
+  });
+  if (!changed) return;
+  w.lookupAt = lookup.lookupAt || todayISO();
+  save().then(function(ok){
+    render();
+    if (ok && lookup.officialPhoto)
+      toast("Bottle image pulled in and saved for " + w.name + ".");
+  });
+}
+function runFormLookup(force){
   var identity = formIdentity();
   if (!identity.name){
     toast("Add the wine name first, then auto-fill.");
@@ -2174,9 +2420,10 @@ function runFormLookup(){
   btn.disabled = true; btn.textContent = "Looking up…";
   paintFormPulled("Searching the web for " +
     [identity.producer, identity.name, identity.vintage].filter(Boolean).join(" ") + "…");
-  return lookupWine(identity).then(function(lookup){
+  return lookupWine(identity, { force: !!force }).then(function(lookup){
     if (seq !== formState.lookupSeq) return null;
     applyLookupToForm(lookup, identity);
+    attachLookupToSavedWine(lookup, identity);
     return lookup;
   }).catch(function(){
     if (seq === formState.lookupSeq)
@@ -2187,7 +2434,7 @@ function runFormLookup(){
     return out;
   });
 }
-$("#btn-form-lookup").addEventListener("click", runFormLookup);
+$("#btn-form-lookup").addEventListener("click", function(){ runFormLookup(true); });
 /* If the wine's identity is changed after a lookup, the pulled details no
    longer belong to it — clear them rather than saving another wine's reviews. */
 ["name","producer","vintage"].forEach(function(k){
@@ -2195,12 +2442,16 @@ $("#btn-form-lookup").addEventListener("click", runFormLookup);
     if (!formState.lookupKey) return;
     if (identityKey(formIdentity()) !== formState.lookupKey){
       formState.facts = []; formState.findings = []; formState.lookupAt = null;
-      formState.officialPhoto = null; formState.officialSource = null;
-      formState.officialSourceUrl = null; formState.officialLabel = null;
-      formState.lookupKey = ""; formState.lookupSeq++;
+      /* Keep the bottle image: correcting a name or adding the vintage
+         after a lookup used to wipe it, and saving then lost it for
+         good. Auto-fill replaces it if the wine really has changed,
+         and Remove official image is there if it no longer fits. */
+      formState.lookupKey = "";
       $("#wine-form").elements.marketPrice.value = "";
       paintFormPhoto();
-      paintFormPulled("Name changed — tap Auto-fill from the web to pull in this wine's details, reviews and official image.");
+      paintFormPulled(formState.officialPhoto
+        ? "Name changed — details and reviews cleared, bottle image kept. Tap Auto-fill from the web to refresh everything for the corrected name."
+        : "Name changed — tap Auto-fill from the web to pull in this wine's details, reviews and official image.");
     }
   });
 });
@@ -2211,7 +2462,7 @@ function openForm(wine, preset){
   formState = { id: wine ? wine.id : null, list: "cellar", photo: null, facts: [],
     findings: [], officialPhoto: null, officialSource: null, officialSourceUrl: null,
     officialLabel: null, lookupAt: null, lookupKey: "", styleAuto: !wine,
-    lookupSeq: formState.lookupSeq + 1 };
+    lookupSeq: formState.lookupSeq + 1, savedId: null, officialRemoved: false };
   if (wine){
     ["name","producer","vintage","region","country","style","grapes","qty","price","marketPrice","targetPrice","boughtFrom","notes"]
       .forEach(function(k){ if (f.elements[k]) f.elements[k].value = wine[k]==null ? "" : wine[k]; });
@@ -2269,6 +2520,13 @@ $("#wine-form").addEventListener("submit", function(e){
     officialPhoto: formState.officialPhoto, officialSource: formState.officialSource,
     officialSourceUrl: formState.officialSourceUrl, officialLabel: formState.officialLabel
   };
+  if (formState.officialRemoved && !data.officialPhoto){
+    data.imageOptOut = true; data.imageTriedAt = todayISO();
+  } else if (data.officialPhoto){
+    data.imageOptOut = false; data.imageTriedAt = null;
+  } else if (formState.lookupAt){
+    data.imageTriedAt = todayISO();
+  }
   var saveBtn = $("#form-save");
   saveBtn.disabled = true; saveBtn.textContent = "Saving…";
   var finish = function(ok, done){
@@ -2281,6 +2539,7 @@ $("#wine-form").addEventListener("submit", function(e){
   };
   if (formState.id){
     var w = byId(formState.id); Object.assign(w, data);
+    formState.savedId = w.id;
     save().then(function(ok){
       finish(ok, function(){
         toast("Saved "+data.name+(data.photo || data.officialPhoto ? ", image included." : "."));
@@ -2292,6 +2551,7 @@ $("#wine-form").addEventListener("submit", function(e){
     data.priceCheckedAt = null; data.marketPriceAt = null;
     data.marketPriceSource = null; data.marketPriceUrl = null; data.priceHistory = [];
     wines.unshift(data);
+    formState.savedId = data.id;
     save().then(function(ok){
       if (!ok) wines = wines.filter(function(x){ return x.id !== data.id; });
       finish(ok, function(){
@@ -2386,7 +2646,7 @@ function runShopLookup(){
   var identity = {
     name: v.name, producer: v.producer, vintage: v.vintage,
     grapes: shopParsed.grapes || "", region: shopParsed.region || "",
-    country: shopParsed.country || ""
+    country: shopParsed.country || "", style: shopParsed.style || ""
   };
   var seq = ++shopSeq;
   var btn = $("#btn-shop-lookup");
@@ -2396,6 +2656,17 @@ function runShopLookup(){
   return lookupWine(identity).then(function(lookup){
     if (seq !== shopSeq) return null;
     shopLookup = lookup;
+    /* Added to cellar/wishlist before the lookup landed: hand the image
+       to the add form (or the already-saved wine) rather than losing it. */
+    if (!$("#ov-shop").classList.contains("open")){
+      if ($("#ov-form").classList.contains("open") &&
+          identityKey(formIdentity()) === identityKey(identity)){
+        applyLookupToForm(lookup, identity);
+        if (lookup.officialPhoto) toast("Bottle image pulled in — it will save with the wine.");
+      } else {
+        attachLookupToSavedWine(lookup, identity);
+      }
+    }
     shopLookupKey = identityKey(identity);
     paintShop();
     var summary = lookupSummary(lookup);
@@ -2413,7 +2684,12 @@ function runShopLookup(){
     return out;
   });
 }
-$("#btn-shop-lookup").addEventListener("click", runShopLookup);
+$("#btn-shop-lookup").addEventListener("click", function(){
+  /* Manual re-look-up must search again, not replay a cached failure. */
+  var v = shopValues();
+  delete lookupCache[identityKey(v)];
+  runShopLookup();
+});
 function setShopPhoto(d){
   shopPhoto = d;
   shopLookup = null; shopLookupKey = "";
@@ -2582,7 +2858,7 @@ function openDetail(id, keepOpen){
         officialLabel: w.officialLabel
       }) + '</div>'
     + (hasPulled ? ''
-        : '<p class="muted" style="margin:0 0 10px">Nothing pulled in yet for this wine.</p>')
+        : '<p class="muted" style="margin:0 0 10px">Nothing pulled in yet for this wine. Tap below, or leave it — bottle images are also pulled in automatically when you open the app.</p>')
     + '<p class="lookup-status" id="detail-lookup-status" role="status"></p>'
     + '<div class="row" style="margin-top:10px"><button class="btn" type="button" id="btn-refresh-lookup">'
     + (hasPulled
@@ -2631,7 +2907,8 @@ function openDetail(id, keepOpen){
     var status = $("#detail-lookup-status");
     if (status) status.textContent = "Searching the web for " +
       [w.producer, w.name, w.vintage].filter(Boolean).join(" ") + "…";
-    lookupWine(w).then(function(lookup){
+    lookupWine(w, { force: true }).then(function(lookup){
+      if (!byId(id)) return; /* deleted while looking up */
       var summary = lookupSummary(lookup);
       var hadPulled = (w.facts && w.facts.length) || (w.findings && w.findings.length) ||
         safePhoto(w.officialPhoto);
@@ -2652,13 +2929,24 @@ function openDetail(id, keepOpen){
         w.officialSource = lookup.officialSource || null;
         w.officialSourceUrl = lookup.officialSourceUrl || null;
         w.officialLabel = lookup.officialLabel || "Bottle image";
+        w.imageOptOut = false; w.imageTriedAt = null;
+      } else if (!safePhoto(w.officialPhoto)){
+        w.imageTriedAt = todayISO();
       }
       w.lookupAt = lookup.lookupAt;
-      save(); render(); openDetail(id, true);
-      toast(summary ? "Pulled in " + summary + "."
-        + (!lookup.officialPhoto && !safePhoto(w.officialPhoto)
-            ? " No official bottle image was found for this one." : "")
-        : "Nothing published found for this one yet — it may be a shop exclusive or a very new release.");
+      /* Wait for the write before claiming success: closing the page
+         on an un-awaited save is how a pulled image failed to stick. */
+      save().then(function(ok){
+        render(); openDetail(id, true);
+        if (!ok){
+          toast("Pulled in, but saving on this device failed — export a backup, then try Refresh again.");
+          return;
+        }
+        toast(summary ? "Pulled in " + summary + "."
+          + (!lookup.officialPhoto && !safePhoto(w.officialPhoto)
+              ? " No official bottle image was found for this one." : "")
+          : "Nothing published found for this one yet — it may be a shop exclusive or a very new release.");
+      });
     }).catch(function(){
       toast("The lookup could not reach the web — check the connection and try again.");
       openDetail(id, true);
@@ -3880,6 +4168,7 @@ function renderRecommendations(){
       save(); render();
       toast("Added " + recDisplayName(c) +
         " to your wishlist. Set a target price in Edit if you want it watched.");
+      maybeAutoImages();
     });
   });
   $$("[data-rec-hide]", el).forEach(function(btn){
@@ -3912,6 +4201,50 @@ function renderRecommendations(){
   });
 }
 
+/* Wines with no photo and no bottle image get one pulled in quietly on
+   opening (image search only, a few at a time), so an image no longer
+   depends on remembering to tap Refresh — and a wine whose lookup
+   failed before gets another chance. A wine with nothing findable is
+   left alone for a week; one whose image was removed by hand is left
+   alone until Refresh is tapped. */
+var autoImageRunning = false;
+function maybeAutoImages(){
+  if (autoImageRunning || navigator.onLine === false) return;
+  var weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  var missing = wines.filter(function(w){
+    return w.name && !safePhoto(w.photo) && !safePhoto(w.officialPhoto) &&
+      !w.imageOptOut && (!w.imageTriedAt || w.imageTriedAt < weekAgo);
+  }).slice(0, 3);
+  if (!missing.length) return;
+  autoImageRunning = true;
+  var chain = delay(2200);
+  missing.forEach(function(w){
+    chain = chain.then(function(){
+      if (!byId(w.id) || safePhoto(w.officialPhoto) || safePhoto(w.photo)) return null;
+      return findBraveImageDetailed(w, 1).then(function(r){
+        if (r.official){
+          w.officialPhoto = r.official.officialPhoto;
+          w.officialSource = r.official.officialSource;
+          w.officialSourceUrl = r.official.officialSourceUrl;
+          w.officialLabel = r.official.officialLabel;
+          w.imageTriedAt = null;
+          return save().then(function(ok){
+            render();
+            if (ok) toast("Bottle image pulled in for " + w.name + ".");
+          });
+        }
+        /* Only record "nothing there" when the search actually ran and
+           no plausible shot existed; a network failure retries next open. */
+        if (r.searched && !r.candidateCount){
+          w.imageTriedAt = todayISO();
+          return save();
+        }
+        return null;
+      }).catch(function(){ return null; });
+    });
+  });
+  chain.then(function(){ autoImageRunning = false; });
+}
 function renderFeatures(){
   renderValue();
   renderWatch();
@@ -3955,6 +4288,8 @@ $("#file-import").addEventListener("change", function(e){
       w.facts = sanitizeFacts(w.facts);
       w.findings = sanitizeFindings(w.findings);
       w.lookupAt = typeof w.lookupAt === "string" ? w.lookupAt : null;
+      w.imageTriedAt = typeof w.imageTriedAt === "string" ? w.imageTriedAt : null;
+      w.imageOptOut = w.imageOptOut === true;
       sanitizePriceFields(w);
     });
     askConfirm("Replace your cellar?",
@@ -4005,37 +4340,43 @@ function shrinkSavedPhotos(){
 function init(){
   idbGet(STORE_KEY).then(function(raw){
     useIDB = true;
-    var parsed = null;
-    try { parsed = raw ? JSON.parse(raw) : null; } catch(e){}
-    if (Array.isArray(parsed)){
-      wines = parsed;
-    } else {
-      /* First open on this version: migrate the old localStorage cellar. */
-      wines = loadLocal() || seed();
-      return save().then(function(ok){
-        /* Only drop the old copy once the migrated copy is safely written,
-           so a stale localStorage cellar can never resurface later. */
-        if (ok && localOK){ try { localStorage.removeItem(STORE_KEY); } catch(e){} }
-      });
-    }
+    return parseStored(raw);
   }).catch(function(){
-    /* IndexedDB unavailable: fall back to localStorage as before. */
     useIDB = false;
-    wines = loadLocal();
-    if (!wines){ wines = seed(); save(); }
-    if (!localOK) toast("This browser is blocking saved data, so wines will not be kept here.");
-  }).then(function(){
+    return null;
+  }).then(function(idbStored){
+    var localStored = loadLocalStored();
+    var chosen = null, needsSync = false;
+    if (idbStored && localStored){
+      chosen = localStored.savedAt > idbStored.savedAt ? localStored : idbStored;
+      needsSync = chosen === localStored || localStored.savedAt < idbStored.savedAt;
+    } else if (idbStored || localStored){
+      chosen = idbStored || localStored;
+      needsSync = true; /* create the missing second copy */
+    }
+    if (chosen){
+      wines = chosen.wines;
+    } else {
+      wines = seed();
+      needsSync = true;
+    }
     wines.forEach(function(w){
       w.photo = safePhoto(w.photo);
       sanitizeOfficial(w);
       w.facts = sanitizeFacts(w.facts);
       w.findings = sanitizeFindings(w.findings);
       w.lookupAt = typeof w.lookupAt === "string" ? w.lookupAt : null;
+      w.imageTriedAt = typeof w.imageTriedAt === "string" ? w.imageTriedAt : null;
+      w.imageOptOut = w.imageOptOut === true;
       sanitizePriceFields(w);
     });
     ready = true;
     render();
+    if (!useIDB && !localOK)
+      toast("This browser is blocking saved data, so wines will not be kept here.");
+    if (needsSync) save();
     maybeAutoWatch();
+    maybeAutoImages();
     shrinkSavedPhotos();
   });
 }
